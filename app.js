@@ -526,7 +526,7 @@ const pages = {
       inside: [slip(year(i), [h('small', {}, when(i)), h('p.idea', {}, i.name), i.gist && h('p', {}, i.gist), quote(i), i.credit && h('small', {}, i.credit)]),
         whole(i) && [h('button.fold', { 'aria-expanded': String(!!s.full), on: { click: () => { s.full = !s.full; render() } } }, h('b', {}, t('Full note')), chevron(s.full)), s.full && h('div.full', {}, h('p', {}, whole(i)))],
         others.length ? h('div', {}, heading(t('The same idea, another day')), others.map(noteRow)) : null, s.near.length ? h('div', {}, heading(t('Closest notes')), s.near.map(noteRow)) : null],
-      buttons: mine ? button(t('Go to your answers'), 'main', () => open('idea', { id: mine.id })) : button(t('Decide if it is worth a week'), 'main', () => open('idea', { note: i.id })),
+      buttons: mine ? button(mine.looks.length ? t('Go to your answers') : t('Decide if it is worth a week'), 'main', () => open('idea', { id: mine.id })) : button(t('Decide if it is worth a week'), 'main', () => open('idea', { note: i.id })),
     })
   },
 
