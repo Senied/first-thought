@@ -1,5 +1,5 @@
 // The pages of First Thought in the browser.
-import { alike, brief, D, Day, entryId, eventText, foldIdea, fold, isYes, key, label, lang, Library, LANGUAGES, lookup, mark, moment, newEntry, noteBrief, noteIdea, notesOf, pickLanguage, PLACES, question, readBackup, readBook, readNotes, said, source, speak, t, when, wordings, writeBook, year } from './core.js'
+import { alike, brief, D, Day, entryId, eventText, foldIdea, fold, isYes, key, label, lang, Library, LANGUAGES, lookup, mark, moment, newEntry, noteBrief, noteIdea, notesOf, pickLanguage, PLACES, question, readBackup, readBook, readNotes, said, speak, t, when, wordings, whole, writeBook, year } from './core.js'
 import * as store from './store.js'
 import { canvas, dots, sea, symbol, torn, yearCanvas, pattern } from './art.js'
 
@@ -173,7 +173,7 @@ function act(id, text, change) { const e = library.get(id); if (!e) return; cons
 /** "You let it rest. Undo", for a few seconds. */
 function bar() {
   const place = document.getElementById('done')
-  place?.replaceChildren(...(done ? [h('div.undo', {}, h('div', {}, h('b', {}, done.about ?? done.text), done.about && h('small', {}, done.text)), link(t('Undo'), () => { const d = done; done = null; d.back(); render() }))] : []))
+  place?.replaceChildren(...(done ? [h('div.undo', {}, h('div', {}, h('b', {}, done.about ?? done.text), done.about && h('small', {}, done.text)), link(t('Undo'), () => { const d = done; if (!d) return; done = null; d.back(); render() }))] : []))
 }
 
 // ---- Moving between pages ----
@@ -182,11 +182,15 @@ let path = [], trail = [], after = null
 const go = (page, args = {}) => ({ page, ...args, s: {} })
 function open(page, args) { leave(); done = null; path = [...path, go(page, args)]; trail = path; history.pushState({ depth: path.length }, ''); render('push') }
 function swap(page, args) { leave(); const p = go(page, args); if (!path.length) return open(page, args); path = [...path.slice(0, -1), p]; trail = path; render('swap') }
-const back = () => history.back()
+// The browser needs a moment to go back. A second tap in that moment does nothing, or it would leave the app.
+let going = 0
+const turnBack = n => { if (performance.now() < going) return false; going = performance.now() + 600; history.go(n); return true }
+const back = () => turnBack(-1)
 /** Goes home first and changes the idea when home has arrived. */
-function home(change) { if (!path.length) { change?.(); return render() } after = change; history.go(-path.length) }
+function home(change) { if (!path.length) { change?.(); return render() } if (turnBack(-path.length)) after = change }
 const leave = () => path.at(-1)?.s.leave?.()
 addEventListener('popstate', e => {
+  going = 0
   const depth = Math.min(e.state?.depth ?? 0, trail.length), forward = depth > path.length
   leave(); path = trail.slice(0, depth)
   const a = after; after = null; a?.()
@@ -246,11 +250,11 @@ const tell = text => asks(text, t('OK'), null, null, 'main')
 const edge = y => h('div.edge', { 'aria-label': String(y), role: 'img' }, y !== now().getFullYear() && yearCanvas(y, 17), h('span', { 'aria-hidden': 'true' }, String(y)))
 const slip = (y, inside, cls = '') => h('div.slip' + cls, {}, edge(y), h('div.body', {}, inside))
 const markOf = (color, text) => h('span.mark.' + color, {}, text)
-const quote = i => i.quote && h('p.quote', {}, source(i) && h('small', {}, source(i)), `\u201C${i.quote}\u201D`)
+const quote = i => i.quote && h('p.quote', {}, `\u201C${i.quote}\u201D`)
 
 function entrySlip(e, { full, dated = true, fresh } = {}) {
   const n = e.note && index.get(e.note)
-  return slip(fresh ? now().getFullYear() : firstYear(e), [h('p.idea' + (full ? '' : '.six'), {}, title(e)), n?.gist && h('p', {}, n.gist), dated && h('small', {}, since(e) ?? Day.long(D(e.made))), player(e.clip)], '.moves')
+  return slip(fresh ? D(e.made).getFullYear() : firstYear(e), [h('p.idea' + (full ? '' : '.six'), {}, title(e)), n?.gist && h('p', {}, n.gist), dated && h('small', {}, since(e) ?? Day.long(D(e.made))), player(e.clip)], '.moves')
 }
 let sound = null
 function player(clip) {
@@ -296,7 +300,7 @@ const flap = (text, cls = '') => h('div.flap' + cls, {}, canvas((g, w, y) => { g
 const stamp = a => h('span.stamp' + (isYes(a) ? '.yes' : '.no'), {}, h('b', {}, label(a)))
 
 const field = ({ name, hint, value, change, rows = 2, first, cls = '' }) => {
-  const e = h('textarea.field' + cls, { placeholder: hint, 'aria-label': name, rows, value, 'data-first': first, autocapitalize: 'sentences', on: { input: () => { grow(); change(e.value) }, keydown: k => { if (k.key === 'Enter' && (k.metaKey || k.ctrlKey)) { k.preventDefault(); root.querySelector('footer .press:not(:disabled)')?.click() } } } })
+  const e = h('textarea.field' + cls, { placeholder: hint, 'aria-label': name, rows, value, 'data-first': first, autocapitalize: 'sentences', on: { input: () => { grow(); change(e.value) }, keydown: k => { if (k.key === 'Enter' && (k.metaKey || k.ctrlKey)) { k.preventDefault(); const b = root.querySelectorAll('footer .press'); if (b.length === 1) b[0].click() } } } })
   const grow = () => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px' }
   requestAnimationFrame(grow)
   return e
@@ -346,7 +350,7 @@ function tornPair(a, b, { one, tap }) {
     const tall = Math.max(220, Math.min(420, box.parentElement?.clientHeight - 40 || 380))
     box.style.width = wide + 'px'; box.style.height = tall + 'px'
     box.replaceChildren(...[a, b].map((n, i) => {
-      const right = i === 0, d = torn(right, half, tall), sheet = h('div.sheet', {}, h('div.words', {}, h('small', {}, when(n)), n.origin && h('small', {}, n.origin), h('p.idea', {}, n.name), n.more && h('p.more', {}, n.more)), yearCanvas(year(n), 20))
+      const right = i === 0, d = torn(right, half, tall), sheet = h('div.sheet', {}, h('div.words', {}, h('small', {}, when(n)), h('p.idea', {}, n.name), n.more && h('p.more', {}, n.more)), yearCanvas(year(n), 20))
       sheet.style.clipPath = `path("${torn(right, half, tall, 14)}")`
       return h('div.half' + (right ? '.left' : '.right'), { style: { width: half + 'px', height: tall + 'px' } }, outline(d, 'shade'), sheet, outline(d, 'rim'))
     }))
@@ -385,7 +389,7 @@ const pages = {
   },
 
   opening() {
-    const said = { notes: t('From your notes'), draft: t('From your draft') }, [a, b] = pack.opening.map(o => ({ date: o.date, name: o.words, origin: said[o.source] }))
+    const [a, b] = pack.opening.map(o => ({ date: o.date, name: o.words }))
     const start = () => library.update(k => { k.joined = true }), words = h('div.words')
     const text = (one, two, ...b) => words.replaceChildren(headline(one), h('p.idea', {}, two), ...b)
     const { box, join } = tornPair(a, b, { one: () => setTimeout(() => text(t('The same question, almost six years apart.'), t('Say an idea, and see if you had it before.'), button(t('Type an idea'), 'main', () => { start(); render(); open('type') }), link(t('Look around first'), () => { start(); render('swap') })), 350) })
@@ -429,12 +433,9 @@ const pages = {
   /** Correct the words, or type them when only a recording is there. */
   words(p, s, e) {
     s.words ??= e.text
-    s.leave = () => {
-      s.leave = null
-      const w = s.words.trim()
-      if (w && w !== library.get(e.id)?.text) library.change(e.id, x => { x.text = w; if (!x.looks.length) { x.compared = false; x.same = [] } })
-      s.words = undefined; s.editing = false
-    }
+    const put = () => { const w = s.words?.trim(); if (w && w !== library.get(e.id)?.text) library.change(e.id, x => { x.text = w; if (!x.looks.length) { x.compared = false; x.same = [] } }) }
+    s.put = () => { if (s.words?.trim()) { s.editing = true; put() } }
+    s.leave = () => { s.leave = null; s.put = null; put(); s.words = undefined; s.editing = false }
     const ok = button(t('Save'), 'main', () => { s.leave(); render('swap') }, { disabled: !s.words.trim() })
     return sheet({ more: ideaMenu(e), inside: [headline(e.text ? t('Edit your idea') : t('No words were recognized.')), field({ name: t('What you said'), hint: t('Type what you said'), value: s.words, rows: 4, first: true, cls: '.idea', change: v => { s.words = v; ok.disabled = !v.trim() } }), player(e.clip)], buttons: ok })
   },
@@ -461,7 +462,7 @@ const pages = {
     const usual = { first: e.work?.first ?? '', stop: e.work?.stop ?? '' }, draft = () => ({ ...usual, ...library.get(e.id).draft }), d = draft(), wanted = d.check && D(d.check), check = wanted && Day.between(now(), wanted) >= 1 ? wanted : Day.adding(14, now())
     const set = more => library.change(e.id, x => { x.draft = { first: '', stop: '', learned: '', ...usual, ...x.draft, ...more } }), ready = () => { const d = draft(); return !!d.first?.trim() && !!d.stop?.trim() }
     // A tap never does nothing: it goes to the field that is still empty.
-    const start = button(t('Start'), 'yes', () => { const d = draft(); if (ready()) return home(() => library.start(e.id, d.first, d.stop, check)); s.asked = true; mark(); root.querySelector('.missing')?.focus() })
+    const start = button(t('Start'), 'yes', () => { const d = draft(); if (ready()) { done = null; return home(() => library.start(e.id, d.first, d.stop, check)) } s.asked = true; mark(); root.querySelector('.missing')?.focus() })
     const mark = () => { const d = draft(); for (const [i, f] of [...root.querySelectorAll('.asked .field')].entries()) f.classList.toggle('missing', !!s.asked && !(i ? d.stop : d.first)?.trim()) }
     return sheet({
       inside: [headline(t('Work on it')), h('p.idea.six', {}, title(e)),
@@ -523,7 +524,7 @@ const pages = {
     return sheet({
       more: h('button.icon', { 'aria-label': t('Share'), on: { click: () => share(noteBrief(i)) } }, symbol('share')),
       inside: [slip(year(i), [h('small', {}, when(i)), h('p.idea', {}, i.name), i.gist && h('p', {}, i.gist), quote(i), i.credit && h('small', {}, i.credit)]),
-        i.text !== i.name && i.text !== i.gist && [h('button.fold', { 'aria-expanded': String(!!s.full), on: { click: () => { s.full = !s.full; render() } } }, h('b', {}, t('Full note')), chevron(s.full)), s.full && h('div.full', {}, i.title !== i.name && h('b', {}, i.title), h('p', {}, i.text))],
+        whole(i) && [h('button.fold', { 'aria-expanded': String(!!s.full), on: { click: () => { s.full = !s.full; render() } } }, h('b', {}, t('Full note')), chevron(s.full)), s.full && h('div.full', {}, h('p', {}, whole(i)))],
         others.length ? h('div', {}, heading(t('The same idea, another day')), others.map(noteRow)) : null, s.near.length ? h('div', {}, heading(t('Closest notes')), s.near.map(noteRow)) : null],
       buttons: mine ? button(t('Go to your answers'), 'main', () => open('idea', { id: mine.id })) : button(t('Decide if it is worth a week'), 'main', () => open('idea', { note: i.id })),
     })
@@ -533,7 +534,7 @@ const pages = {
     const row = (name, what, icon, act) => h('button.row.set', { on: { click: act } }, symbol(icon), h('span', {}, h('b', {}, name), what && h('span.quiet', {}, what))), l = library, count = notes.length + (pack?.ideas.length ?? 0)
     return sheet({ inside: [headline(t('More')), h('div', {},
       row(t('Bring your old notes'), count ? t('%lld notes', count) : null, 'bring', () => open('bring')),
-      !standalone && (install || iOS) && row(t('Install on this device'), iOS ? t('Tap Share, then Add to Home Screen.') : null, 'phone', () => { install?.prompt(); install = null }),
+      !standalone && install && row(t('Install on this device'), null, 'phone', () => { install?.prompt(); install = null }),
       row(t('Save a backup'), l.book.saved ? t('Last backup %@', Day.long(D(l.book.saved))) : null, 'save', backup), row(t('Restore a backup'), null, 'restore', restore),
       l.entries.length ? row(t('Share everything as text'), null, 'page', () => share([...l.entries].reverse().map(e => brief(e, title(e), times(e))).join('\n\n\n'))) : null),
     h('div.print', {}, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, t('Privacy and help')))] })
@@ -578,9 +579,10 @@ function reason(e, s, turn) {
   if (!l || l.length !== turn) return null
   if (l.at(-1).why && !s.why) return h('p.kept', {}, symbol('check'), t('Your reason is saved'))
   if (!s.why) return h('button.press', { on: { click: () => { s.why = { words: '' }; render() } } }, symbol('pen'), ' ', t('Type why'))
-  const keep = () => { const w = s.why?.words.trim(); s.why = null; s.leave = null; if (w && library.get(e.id)?.looks.length === turn) library.change(e.id, x => { x.looks[turn - 1].why = w }) }
-  s.leave = keep
-  return h('div.why', {}, field({ name: t('Because'), hint: t('Because'), value: s.why.words, rows: 3, first: true, change: v => { s.why.words = v } }), link(t('Save reason'), () => { keep(); render() }, '.teal'))
+  const put = w => { const l = library.get(e.id)?.looks; if (l?.length === turn && l[turn - 1].why !== w) library.change(e.id, x => { x.looks[turn - 1].why = w }) }
+  const keep = () => { const w = s.why; s.why = null; s.leave = null; if (w) put(w.words.trim()) }
+  s.leave = keep; s.put = () => s.why && put(s.why.words.trim())
+  return h('div.why', {}, field({ name: t('Because'), hint: t('Because'), value: s.why.words, rows: 3, first: true, change: v => { if (s.why) s.why.words = v; else put(v.trim()) } }), link(t('Save reason'), () => { keep(); render() }, '.teal'))
 }
 
 function covered(e, s) {
@@ -630,7 +632,7 @@ const working = e => sheet({
 
 function checkDay(e, s) {
   // A long sentence scrolls with the page, so it never pushes the buttons away.
-  const long = e.work.stop.length > 120
+  const long = e.work.stop.length > 70
   const end = (word, change) => home(() => act(e.id, word, () => { library.keepLearned(e.id); change() }))
   return sheet({
     more: ideaMenu(e), inside: [saidAgain(e), entrySlip(e), notTheSame(e), h('div.box', {}, planRow(t('You wanted to test'), e.work.first), long && planRow(t('You wanted to stop if'), e.work.stop)), h('label.asked', {}, t('What did you learn?'), field({ name: t('What did you learn?'), hint: t('Optional'), value: e.draft?.learned ?? '', change: v => library.change(e.id, x => { x.draft = { first: '', stop: '', ...x.draft, learned: v } }) }))],
@@ -721,21 +723,24 @@ async function restore() {
 // Very large letters stay within what fits on a page.
 if (parseFloat(getComputedStyle(document.documentElement).fontSize) > 26) document.documentElement.style.fontSize = '26px'
 /** In a wide window the buttons stand beside the page, in a tall one right under it. Typing never moves the page around. */
+let measured = 0
 function measure() {
-  if (document.activeElement?.matches('input, textarea')) return
+  if (innerWidth === measured && document.activeElement?.matches('input, textarea')) return
+  measured = innerWidth
   const side = innerWidth >= 900 && innerWidth > innerHeight, c = document.documentElement.classList
   c.toggle('side', side); c.toggle('near', innerWidth >= 700 && !side)
 }
-measure(); addEventListener('resize', measure)
+measure(); addEventListener('resize', measure); addEventListener('focusout', () => setTimeout(measure, 400))
 /** The page ends where the keyboard begins. */
-const fit = () => document.documentElement.style.setProperty('--tall', (visualViewport?.height ?? innerHeight) + 'px')
+const fit = () => document.documentElement.style.setProperty('--tall', (visualViewport ? visualViewport.height * visualViewport.scale : innerHeight) + 'px')
 visualViewport?.addEventListener('resize', fit); visualViewport?.addEventListener('scroll', () => scrollTo(0, 0)); fit()
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e })
 addEventListener('keydown', e => { if (e.key === 'Escape' && path.length && !document.querySelector('dialog')) back(); if (e.key === 'n' && !path.length && !opening() && !document.querySelector('dialog') && !typing() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open('type') } })
 let day = Day.plain(now())
 document.addEventListener('visibilitychange', () => { if (document.hidden) return leave0(); if (day !== Day.plain(now()) && !typing()) { day = Day.plain(now()); render() } })
 /** Words being typed are kept when the page goes to the background. */
-function leave0() { const s = path.at(-1)?.s; if (s?.why?.words.trim()) { s.leave?.(); render() } }
+// The words are on the disk when the app goes away, and the field stays open.
+function leave0() { path.at(-1)?.s.put?.() }
 
 const tongue = pickLanguage(navigator.languages ?? [navigator.language])
 speak({ [tongue]: await (await fetch(`texts-${tongue}.json`)).json() }, [tongue])

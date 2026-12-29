@@ -282,7 +282,6 @@ export function readBackup(raw) {
 
 const line = (a, b) => t('%@: %@', a, b)
 export const said = (word, text) => line(word, text)
-export function source(i) { return i.voice === 'other' ? t('From a conversation') : '' }
 
 export function brief(e, title, times) {
   const s = [title, Day.long(D(e.made))]
@@ -298,10 +297,13 @@ export function brief(e, title, times) {
   return s.join('\n\n')
 }
 
+/** The whole text of a note you brought yourself, when the page does not show it already. */
+export const whole = i => i.id.startsWith('note-') && i.text !== i.name && i.text !== i.gist ? i.text : ''
+
 export function noteBrief(i) {
   const s = [i.name + (i.gist ? '\n' + i.gist : ''), when(i) + (i.credit ? '\n' + i.credit : '')]
-  if (i.quote) s.push((source(i) ? source(i) + '\n' : '') + `"${i.quote}"`)
-  if (i.text !== i.name) s.push((i.title === i.name ? '' : i.title + '\n') + i.text)
+  if (i.quote) s.push(`"${i.quote}"`)
+  if (whole(i)) s.push(whole(i))
   return s.join('\n\n')
 }
 
@@ -356,10 +358,10 @@ export function readNotes(files, known = new Set(), now = new Date(), limit = 50
 export const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const stem = w => { for (const [end, least] of [['ing', 7], ['ed', 6], ['s', 5]]) if (w.length >= least && w.endsWith(end) && !w.endsWith('ss')) return w.slice(0, -end.length); return w }
 
-/** Positions of the notes that hold every typed word, newest first, exact words before other endings. */
+/** Positions of the notes that hold every typed word: in the name, then exact words, then other endings, each newest first. */
 export function lookup(folded, query) {
-  const q = fold(query).split(/\s+/).filter(Boolean), stems = q.map(stem), exact = [], close = []
-  if (q.length) for (let i = folded.length - 1; i >= 0; i--) { if (q.every(w => folded[i].includes(w))) exact.push(i); else if (stems.every(w => folded[i].includes(w))) close.push(i) }
-  return [...exact, ...close]
+  const q = fold(query).split(/\s+/).filter(Boolean), stems = q.map(stem), named = [], exact = [], close = []
+  if (q.length) for (let i = folded.length - 1; i >= 0; i--) { if (q.every(w => folded[i].includes(w))) { const name = folded[i].split('\n', 1)[0]; (q.every(w => name.includes(w)) ? named : exact).push(i) } else if (stems.every(w => folded[i].includes(w))) close.push(i) }
+  return [...named, ...exact, ...close]
 }
-export const foldIdea = i => fold([i.name, i.gist, i.title, i.text, i.quote ?? '', year(i)].join(' '))
+export const foldIdea = i => fold([i.name, i.gist, whole(i), i.quote ?? '', year(i)].join('\n'))

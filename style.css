@@ -77,7 +77,7 @@ footer { padding: 12px 20px calc(14px + var(--low)) } footer > div { max-width: 
 
 /* Fields */
 .field, .search { width: 100%; background: var(--sand); border: 2px solid var(--ink); border-radius: var(--round) } .field { display: block; padding: 13px 14px; resize: none; overflow: hidden; line-height: 1.36 } .field:focus, .search:focus-within { outline: 3px solid var(--teal); outline-offset: 2px }
-.field.missing { border-color: var(--rust); box-shadow: inset 0 0 0 1px var(--rust) } dialog input[type=date] { width: 100%; margin-top: 14px; min-height: 48px }
+.field.missing { border-color: var(--rust); box-shadow: inset 0 0 0 1px var(--rust) } dialog input[type=date] { appearance: none; display: block; width: 100%; max-width: 100%; margin-top: 14px; min-height: 48px; padding-block: 12px }
 ::placeholder { color: var(--quiet); opacity: 1; font-weight: 400 }
 .search { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 52px } .search input { flex: 1; border: 0; background: none; outline: 0; height: 48px; appearance: none } .search input::-webkit-search-cancel-button { appearance: none }
 .asked { display: flex; flex-direction: column; gap: 8px; font-weight: 600 } .asked .field { font-weight: 400 } .asked .press { font-size: 1.0588rem }
@@ -132,7 +132,7 @@ dialog { width: min(420px, calc(100vw - 40px)); background: var(--paper); color:
 
 /* On a wide screen the buttons stand beside the page, at the height of the eyes, not far away at the lower edge. */
 .side {
-  .page:has(> footer), .tear { display: grid; grid-template: "bar bar" auto "page side" minmax(0, 1fr) / minmax(0, 560px) 320px; justify-content: center; column-gap: 44px }
+  .page:has(> footer), .tear { display: grid; grid-template: "bar bar" auto "page side" minmax(0, 1fr) / minmax(0, 560px) 320px; justify-content: center; column-gap: 44px; padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)) }
   .page:has(> footer) > .bar, .tear > .bar { grid-area: bar; max-width: none; padding: 0 }
   .page:has(> footer) > .scroll, .tear > .table { grid-area: page } .page:has(> footer) .column { padding: 8px 8px 40px 0; max-width: none; margin: 0 } .low .column { min-height: 0; justify-content: flex-start }
   .page > footer, .tear > .words { grid-area: side; padding: 8px 0 0; margin: 0; max-width: none; align-self: start } .tear > .words { align-self: center }
@@ -140,7 +140,7 @@ dialog { width: min(420px, calc(100vw - 40px)); background: var(--paper); color:
 }
 /* A tall window with much room: the buttons follow right under the page. */
 .near {
-  .page:has(> footer) > .scroll { flex: 0 1 auto; border-bottom-color: transparent } .page:has(> footer) .column { padding-bottom: 12px }
+  .page:has(> footer) > .scroll { flex: 0 1 auto } .page:has(> footer) .column { padding-bottom: 12px }
   .page:has(> footer) .low .column, .low .column { min-height: 0; justify-content: flex-start } .tear > .table { flex: 0 1 480px } .page > footer { margin-top: 0 }
 }
 /* The top bar ends where the page ends, and the mouse shows what can be pressed. */
