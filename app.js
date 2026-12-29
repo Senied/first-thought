@@ -20,7 +20,8 @@ function h(tag, props = {}, ...inside) {
   return e
 }
 const root = document.getElementById('app')
-const headline = (text, cls = '') => h('h1.headline' + cls, {}, text)
+/** The condensed letters have no slanted version, so every word leans by itself. Lines keep their left edge. */
+const headline = (text, cls = '') => h('h1.headline' + cls, { 'aria-label': text }, text.split(' ').flatMap((w, i) => [i ? ' ' : null, h('span', { 'aria-hidden': 'true' }, w)]))
 const heading = text => h('h2.heading', {}, text)
 const quiet = (text, tag = 'p') => h(tag + '.quiet', {}, text)
 const button = (text, look, act, more = {}) => h('button.press' + (look ? '.' + look : ''), { on: { click: act }, ...more }, text)
@@ -66,7 +67,7 @@ async function openBook() {
     await store.put('main', name, raw)
     const copy = await store.get('main', 'copy')
     try { book = readBook(copy ?? {}) } catch { book = readBook({}) }
-    aside = copy ? t('The file with your ideas was damaged. The app went back to its last good copy. The damaged file is kept as %@.', name) : t('The file with your ideas could not be read. It is kept as %@, and a new one was started.', name)
+    aside = copy ? t('The file with your ideas was damaged. The app went back to its last good copy.') : t('The file with your ideas could not be read.')
   }
   if (book.strange.length) aside = t('%lld ideas were saved by a newer version. They are kept, but cannot be shown.', book.strange.length)
   library = new Library(book, save, now)
@@ -266,7 +267,7 @@ const offerCopied = () => { done = { text: t('Copied'), about: null, back() {} }
 
 function ideaMenu(e) {
   if (!library.get(e.id)) return null
-  const remove = () => asks(e.note ? t('Delete your answers to this note? The note itself stays.') : t('Delete this idea, its answers and its recordings? This cannot be undone.'), t('Delete'), () => home(() => dropEntry(e.id)))
+  const remove = () => asks(e.note ? t('Delete your answers to this note?') : t('Delete this idea?'), t('Delete'), () => home(() => dropEntry(e.id)))
   const m = h('details.menu', {}, h('summary', { 'aria-label': t('More') }, symbol('dots')), h('div', {}, (e.text || e.note) && h('button', { on: { click: () => { m.open = false; share(brief(e, title(e), times(e))) } } }, t('Share'), symbol('share')), h('button.bad', { on: { click: () => { m.open = false; remove() } } }, t('Delete'), symbol('close'))))
   return m
 }
@@ -279,7 +280,7 @@ function notTheSame(e) {
   if (canPart(e)) return link(t('Not the same idea'), () => { const [a, b] = joinedPair; joinedPair = null; library.unjudge(a, b); pair() ? swap('pair') : home() })
   return null
 }
-const saidAgain = (e, text = t('You said this again. It is one idea.')) => joined === e.id && h('p.idea', {}, text)
+const saidAgain = (e, text = t('You said this again.')) => joined === e.id && h('p.idea', {}, text)
 const answers = rule => [headline(t('Is this worth a week of your time?')), h('div.two', {}, button(t('No'), 'no', () => rule('no')), button(t('Yes'), 'yes', () => rule('yes')))]
 
 const flap = (text, cls = '') => h('div.flap' + cls, {}, canvas((g, w, y) => { g.globalAlpha = 0.22; pattern(g, w, y, 2024, 26, '#192E31'); g.globalAlpha = 1 }, 'pattern'), h('span', {}, text))
@@ -361,10 +362,10 @@ const pages = {
     const main = h('main.page.home', { tabindex: -1, on: { pointerdown: () => water.wake() } },
       h('div.scroll', {}, h('div.column', {},
         h('header.today', {}, h('div', {}, h('small', {}, Day.weekday(now())), headline(t('Today'), '.large')), h('button.plain', { on: { click: () => open('ideas') } }, symbol('tray'), t('Ideas'))),
-        iOS && !standalone && h('div.box', {}, h('b', {}, t('Do this first')), h('p', {}, t('Tap Share, then Add to Home Screen, and open First Thought from there. Ideas you write here in the browser do not move along.'))),
+        iOS && !standalone && h('div.box', {}, h('b', {}, t('Tap Share, then Add to Home Screen.'))),
         cards.map(([kind, id]) => todayCard(kind, l.get(id))),
         two && h('button.card.pair', { on: { click: () => open('pair') } }, markOf('ink', t('One idea or two?')), two.map(i => h('span.half', {}, edge(year(i)), h('b.clip', {}, i.name)))),
-        first ? [h('p.idea', {}, t('Say an idea, and decide if it is worth a week of your time. A week later you decide again, without seeing your first answer.')), button(t('Bring your old notes'), '', () => open('bring')), quiet(t('New ideas are compared with them. Everything stays on this device.'))]
+        first ? [h('p.idea', {}, t('Say an idea, and see if you had it before.')), button(t('Bring your old notes'), '', () => open('bring'))]
           : coming.length ? h('button.plain.quiet', { on: { click: () => open('ideas') } }, empty ? t('Nothing is due today. The next idea comes back on %@.', Day.weekday(D(coming[0].back))) : t('%lld more ideas come back later.', coming.length))
             : empty && quiet(t('Nothing is due today.')),
         !archive.length && !first && link(t('Bring your old notes'), () => open('bring')))),
@@ -391,7 +392,7 @@ const pages = {
       library.put(e); localStorage.removeItem('draft'); s.text = ''
       swap(!archive.length && library.entries.length === 1 ? 'idea' : 'compare', { id: e.id })
     }, { disabled: !s.text.trim() })
-    return sheet({ inside: [headline(t('Type an idea')), field({ name: t('Your idea'), hint: t('Write it the way you would say it.'), value: s.text, rows: 5, first: true, cls: '.idea', change: v => { s.text = v; localStorage.setItem('draft', v); keep.disabled = !v.trim() } }), iOS && quiet(t('Tap the microphone on your keyboard to speak.'))], buttons: keep })
+    return sheet({ inside: [headline(t('Type an idea')), field({ name: t('Your idea'), hint: t('Write it the way you would say it.'), value: s.text, rows: 5, first: true, cls: '.idea', change: v => { s.text = v; localStorage.setItem('draft', v); keep.disabled = !v.trim() } })], buttons: keep })
   },
 
   compare(p, s) {
@@ -409,9 +410,8 @@ const pages = {
     return sheet({
       more: ideaMenu(e),
       inside: [h('div', {}, h('div.top', {}, h('small', {}, t('Your idea')), link(t('Edit'), () => { s.editing = true; render('swap') }, '.teal')), h('p.idea.six', {}, e.text)),
-        !n ? h('p.quiet.late', {}, t('Looking through your notes')) : [
-          n.first.length ? [h('div', {}, headline(t('Did you have this idea before?')), quiet(t('Is one of them the same idea? Tap it.'))), n.first.map(card), s.all ? n.more.map(card) : n.more.length ? link(t('Show %lld more', n.more.length), () => { s.all = true; render() }) : null] : heading(t('No similar idea found.')),
-          n.coarse && archive.length && loading !== null && h('div.wait', {}, quiet(t('The search by meaning is still loading. Until then, only shared words count.')), h('div.part.loading', { style: { '--part': loading ?? 0 } })),
+        n && [
+          n.first.length ? [headline(t('Did you have this idea before?')), n.first.map(card), s.all ? n.more.map(card) : n.more.length ? link(t('Show %lld more', n.more.length), () => { s.all = true; render() }) : null] : heading(t('No similar idea found.')),
           archive.length ? s.query === undefined ? link(t('Search all notes'), () => { s.query = ''; render() }) : [searchField(s.query, v => { s.query = v; find() }, true), hits] : null]],
       buttons: button(n?.first.length ? t('None of these') : t('Continue'), 'main', () => { library.change(e.id, x => { x.compared = true }); swap('idea', { id: e.id }) }, { disabled: !n }),
     })
@@ -451,14 +451,13 @@ const pages = {
     })
     const usual = { first: e.work?.first ?? '', stop: e.work?.stop ?? '' }, draft = () => ({ ...usual, ...library.get(e.id).draft }), d = draft(), wanted = d.check && D(d.check), check = wanted && Day.between(now(), wanted) >= 1 ? wanted : Day.adding(14, now())
     const set = more => library.change(e.id, x => { x.draft = { first: '', stop: '', learned: '', ...usual, ...x.draft, ...more } }), ready = () => { const d = draft(); return !!d.first?.trim() && !!d.stop?.trim() }
-    const hint = quiet(t('Fill in both fields to start.')), start = button(t('Start'), 'yes', () => { const d = draft(); home(() => library.start(e.id, d.first, d.stop, check)) }, { disabled: !ready() }), look = () => { start.disabled = !ready(); hint.hidden = ready() }
-    look()
+    const start = button(t('Start'), 'yes', () => { const d = draft(); home(() => library.start(e.id, d.first, d.stop, check)) }, { disabled: !ready() }), look = () => { start.disabled = !ready() }
     return sheet({
       inside: [headline(t('Work on it')), h('p.idea.six', {}, title(e)),
         h('label.asked', {}, t('First thing to test'), field({ name: t('First thing to test'), hint: t('The cheapest test you can do this week'), value: d.first, change: v => { set({ first: v }); look() } })),
         h('label.asked', {}, t('Stop if'), field({ name: t('Stop if'), hint: t('What would show it is not worth it'), value: d.stop, change: v => { set({ stop: v }); look() } })),
         h('div.asked', {}, t('Check day'), weeks(check, d => { set({ check: moment(d) }); render() }), dayRow(t('Another day'), check, Day.adding(1, now()), d => { set({ check: moment(d) }); render() }))],
-      buttons: [hint, start],
+      buttons: start,
     })
   },
 
@@ -476,7 +475,7 @@ const pages = {
       offerBack(t('Two ideas'), null, () => { library.unjudge(a.id, b.id); if (path.at(-1) === p) s.pair = again; else open('pair') })
     }
     return h('main.page.tear', { tabindex: -1 }, h('header.bar', {}, h('button.plain', { on: { click: back } }, symbol('back'), t('Back'))), h('div.table', {}, box), h('div', { id: 'done', role: 'status' }),
-      h('div.words', {}, headline(t('One idea or two?')), quiet(t('Two of your notes look alike. They are %@ apart.', Day.span(Day.parse(a.date), Day.parse(b.date)))), h('div.two', {}, button(t('One idea'), '', join), button(t('Two ideas'), '', two))))
+      h('div.words', {}, headline(t('One idea or two?')), quiet(t('%@ apart', Day.span(Day.parse(a.date), Day.parse(b.date)))), h('div.two', {}, button(t('One idea'), '', join), button(t('Two ideas'), '', two))))
   },
 
   ideas(p, s) {
@@ -484,7 +483,7 @@ const pages = {
     const l = library, body = h('div'), section = (name, rows) => rows.length ? [heading(name), h('div', {}, rows)] : null
     const overview = () => {
       const due = l.today.filter(c => c[0] !== 'check').map(c => l.get(c[1])), years = Map.groupBy ? Map.groupBy(archive, year) : archive.reduce((m, i) => m.set(year(i), [...(m.get(year(i)) ?? []), i]), new Map())
-      return [section(t('Waiting for your answer'), due.map(entryRow)), section(t('Working on'), l.working.map(entryRow)), l.working.length && l.working.length < PLACES ? quiet(t('You can work on %lld more ideas.', PLACES - l.working.length)) : null, section(t('Coming back'), l.coming.map(entryRow)),
+      return [section(t('Waiting for your answer'), due.map(entryRow)), section(t('Working on'), l.working.map(entryRow)), section(t('Coming back'), l.coming.map(entryRow)),
         archive.length ? [heading(t('All notes')), [...years.keys()].sort((a, b) => b - a).map(y => { const on = s.open.has(y); return [h('button.shelf', { 'aria-expanded': String(on), on: { click: () => { on ? s.open.delete(y) : s.open.add(y); render() } } }, yearCanvas(y, 24), h('b', {}, String(y)), h('span', {}, t('%lld notes', years.get(y).length), chevron(on))), on && h('div', {}, [...years.get(y)].reverse().map(noteRow))] })] : null,
         l.resting.length ? [h('button.fold', { 'aria-expanded': String(!!s.resting), on: { click: () => { s.resting = !s.resting; render() } } }, heading(t('Resting')), h('span', {}, String(l.resting.length), chevron(s.resting))), s.resting && l.resting.map(entryRow)] : null]
     }
@@ -513,20 +512,20 @@ const pages = {
     return sheet({
       more: h('button.icon', { 'aria-label': t('Share'), on: { click: () => share(noteBrief(i)) } }, symbol('share')),
       inside: [slip(year(i), [h('small', {}, when(i)), h('p.idea', {}, i.name), i.gist && h('p', {}, i.gist), quote(i), i.credit && h('small', {}, i.credit)]),
-        i.text !== i.name && i.text !== i.gist && [h('button.fold', { 'aria-expanded': String(!!s.full), on: { click: () => { s.full = !s.full; render() } } }, h('b', {}, t('Full note')), chevron(s.full)), s.full && h('div.full', {}, i.title !== i.name && h('b', {}, i.title), h('p', {}, i.text), i.cut && quiet(t('The rest of this note is not in the app.')), i.unchecked && quiet(t('Who else was involved was never checked.')))],
+        i.text !== i.name && i.text !== i.gist && [h('button.fold', { 'aria-expanded': String(!!s.full), on: { click: () => { s.full = !s.full; render() } } }, h('b', {}, t('Full note')), chevron(s.full)), s.full && h('div.full', {}, i.title !== i.name && h('b', {}, i.title), h('p', {}, i.text))],
         others.length ? h('div', {}, heading(t('The same idea, another day')), others.map(noteRow)) : null, s.near.length ? h('div', {}, heading(t('Closest notes')), s.near.map(noteRow)) : null],
       buttons: mine ? button(t('Go to your answers'), 'main', () => open('idea', { id: mine.id })) : button(t('Decide if it is worth a week'), 'main', () => open('idea', { note: i.id })),
     })
   },
 
   more() {
-    const row = (name, what, icon, act) => h('button.row.set', { on: { click: act } }, symbol(icon), h('span', {}, h('b', {}, name), h('span.quiet', {}, what))), l = library, count = notes.length + (pack?.ideas.length ?? 0)
+    const row = (name, what, icon, act) => h('button.row.set', { on: { click: act } }, symbol(icon), h('span', {}, h('b', {}, name), what && h('span.quiet', {}, what))), l = library, count = notes.length + (pack?.ideas.length ?? 0)
     return sheet({ inside: [headline(t('More')), h('div', {},
-      row(t('Bring your old notes'), count ? t('%lld notes', count) : t('From text and Markdown files'), 'bring', () => open('bring')),
-      !standalone && (install || iOS) && row(t('Install on this device'), iOS ? t('Tap Share, then Add to Home Screen, and open First Thought from there. Ideas you write here in the browser do not move along.') : t('It opens like an app, also without internet.'), 'phone', () => { install?.prompt(); install = null }),
-      row(t('Save a backup'), l.book.saved ? t('Last backup %@', Day.long(D(l.book.saved))) : t('One file with every idea, answer and recording'), 'save', backup), row(t('Restore a backup'), t('First you see what will be added'), 'restore', restore),
-      l.entries.length ? row(t('Share everything as text'), t('All ideas and answers, readable anywhere'), 'page', () => share([...l.entries].reverse().map(e => brief(e, title(e), times(e))).join('\n\n\n'))) : null),
-    h('div.print', {}, h('p', {}, t('Everything stays in this browser on this device. There is no account, and nothing is sent anywhere.')), h('p', {}, t('If you clear the data of this browser, your ideas are gone. Save a backup now and then.')), h('p', {}, t('The search can miss some earlier ideas. Only you decide whether two ideas are the same.')), h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, t('Privacy and help')))] })
+      row(t('Bring your old notes'), count ? t('%lld notes', count) : null, 'bring', () => open('bring')),
+      !standalone && (install || iOS) && row(t('Install on this device'), iOS ? t('Tap Share, then Add to Home Screen.') : null, 'phone', () => { install?.prompt(); install = null }),
+      row(t('Save a backup'), l.book.saved ? t('Last backup %@', Day.long(D(l.book.saved))) : null, 'save', backup), row(t('Restore a backup'), null, 'restore', restore),
+      l.entries.length ? row(t('Share everything as text'), null, 'page', () => share([...l.entries].reverse().map(e => brief(e, title(e), times(e))).join('\n\n\n'))) : null),
+    h('div.print', {}, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, t('Privacy and help')))] })
   },
 
   bring(p, s) {
@@ -536,17 +535,17 @@ const pages = {
     return sheet({
       inside: [headline(t('Bring your old notes')),
         preparing !== null && s.adding ? [h('p.idea', {}, t('Preparing your notes')), h('div.part.preparing', { style: { '--part': preparing } })]
-          : found ? dates.length ? [h('p.idea', {}, t('%lld notes', dates.length)), h('div.bars', {}, [...tally.keys()].sort().map(y => [h('b', {}, y), h('i', { style: { width: Math.max(1, 100 * tally.get(y) / most) + '%' } }), h('small', {}, String(tally.get(y)))])), !found.pack && tally.size === 1 && quiet(t('All notes show the same year. If you wrote them earlier, their real dates were lost when they were exported.'))] : h('p.idea', {}, t('There are no new notes in these files.'))
-            : [h('p', {}, t('Choose text or Markdown files. Each file becomes one note. A notes file made by First Thought works too.')), h('p', {}, t('From Apple Notes: open a note, tap Share and export it to Markdown.')), quiet(t('The export may not keep the date. To be sure, write it into the note first, on a line of its own: Date: 2021-03-09')), quiet(t('The date comes from the note, its file name or the day the file was made. Best is a folder that holds only ideas.'))],
+          : found ? dates.length ? [h('p.idea', {}, t('%lld notes', dates.length)), h('div.bars', {}, [...tally.keys()].sort().map(y => [h('b', {}, y), h('i', { style: { width: Math.max(1, 100 * tally.get(y) / most) + '%' } }), h('small', {}, String(tally.get(y)))]))] : h('p.idea', {}, t('There are no new notes in these files.'))
+            : h('p', {}, t('Choose text or Markdown files.')),
         s.failed && h('p.bad', {}, t('The notes could not be saved.')),
-        count && !found ? link(t('Remove the %lld notes you brought', count), () => asks(t('Remove the notes you brought? Notes you answered stay.'), t('Remove'), async () => { await forget(); render() }), '.bad') : null],
+        count && !found ? link(t('Remove the %lld notes you brought', count), () => asks(t('Remove the notes you brought?'), t('Remove'), async () => { await forget(); render() }), '.bad') : null],
       buttons: s.busy || s.adding ? null : dates.length ? [button(t('Add %lld notes', dates.length), 'main', async () => { s.adding = true; render(); try { await add(found) } catch { s.failed = true; s.adding = false; return render() } if (found.pack || !preparing) home(); else search.then(() => { if (path.at(-1) === p) home() }); render() }), link(t('Choose other files'), choose)] : button(t('Choose files'), 'main', choose),
     })
   },
 }
 
 function todayCard(kind, e) {
-  const [color, word, text] = { check: ['teal', t('Check today'), e.work && t('Stop if: %@', e.work.stop)], look: ['gold', t('Answer again'), e.looks.length ? t('You answered on %@. That answer is covered.', Day.short(D(e.looks.at(-1).on))) : ''], decide: ['ink', t('Your decision'), t('Work on it, or let it rest?')], rule: ['ink', t('No answer yet'), t('Is this worth a week of your time?')] }[kind]
+  const [color, word, text] = { check: ['teal', t('Check today'), e.work && t('Stop if: %@', e.work.stop)], look: ['gold', t('Answer again'), e.looks.length ? t('You answered on %@.', Day.short(D(e.looks.at(-1).on))) : ''], decide: ['ink', t('Your decision'), t('Work on it, or let it rest?')], rule: ['ink', t('No answer yet'), t('Is this worth a week of your time?')] }[kind]
   return h('button.card', { on: { click: () => visit(e) } }, slip(firstYear(e), [markOf(color, word), h('b.clip3', {}, title(e)), text && h('span.quiet.clip', {}, text)]))
 }
 
@@ -579,7 +578,7 @@ function covered(e, s) {
   if (under) { cover.addEventListener('animationend', () => under.remove()); setTimeout(() => under.remove(), 4000) }
   return sheet({
     more: ideaMenu(e),
-    inside: [saidAgain(e, t('You said this again. It is one idea, so your first answer stays covered.')), h('div.cover' + (land ? '.landing' : ''), {}, under, cover), quiet(t('On that day you answer again, without seeing this answer.')), entrySlip(e),
+    inside: [saidAgain(e), h('div.cover' + (land ? '.landing' : ''), {}, under, cover), entrySlip(e),
       h('div.rows', {}, just && reason(e, s, 1), dayRow(t('Comes back on'), day, now(), d => { library.comeBack(e.id, d); render() })), notTheSame(e)],
     buttons: just && h('div.two.uneven', {}, link(t('Undo'), () => { s.stamped = null; s.why = null; s.leave = null; library.undoFirst(e.id); render('swap') }), button(t('Done'), 'main', () => { s.leave?.(); home() })),
   })
@@ -587,7 +586,7 @@ function covered(e, s) {
 
 function secondLook(e, s) {
   const rule = a => { if (!library.isReady(e.id)) return; s.closed = true; library.ruleAgain(e.id, a); render('swap') }
-  return sheet({ more: ideaMenu(e), inside: [saidAgain(e), entrySlip(e, { full: true }), notTheSame(e), h('div.cover.short', {}, flap(t('Your answer from %@ opens after you answer', Day.short(D(e.looks.at(-1).on))))), h('div', {}, h('small', {}, t('Only to think about, no answer needed')), h('p.idea', {}, question(e.question)))], buttons: answers(rule) })
+  return sheet({ more: ideaMenu(e), inside: [saidAgain(e), entrySlip(e, { full: true }), notTheSame(e), h('div.cover.short', {}, flap(t('Your answer from %@', Day.short(D(e.looks.at(-1).on))))), h('p.idea', {}, question(e.question))], buttons: answers(rule) })
 }
 
 function opened(e, s) {
@@ -721,5 +720,5 @@ try {
   await openBook()
   notes = await store.get('main', 'notes') ?? []; pack = await store.get('main', 'pack') ?? null
   arrange(); render(); prepare()
-} catch (e) { console.warn(e); root.replaceChildren(h('main.page', {}, h('div.scroll', {}, h('div.column', {}, headline('First Thought'), h('p.idea', {}, t('This browser cannot save your ideas. Open First Thought in a normal window, not a private one.')))))) }
+} catch (e) { console.warn(e); root.replaceChildren(h('main.page', {}, h('div.scroll', {}, h('div.column', {}, headline('First Thought'), h('p.idea', {}, t('Open First Thought in a normal window, not a private one.')))))) }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})

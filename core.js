@@ -280,12 +280,12 @@ export function readBackup(raw) {
 
 const line = (a, b) => t('%@: %@', a, b)
 export const said = (word, text) => line(word, text)
-export function source(i) { return { own: t('Your words'), document: t('From a document'), other: t('From a conversation') }[i.voice] ?? '' }
+export function source(i) { return i.voice === 'other' ? t('From a conversation') : '' }
 
 export function brief(e, title, times) {
-  const s = [title, t('Saved in First Thought on %@.', Day.long(D(e.made)))]
+  const s = [title, Day.long(D(e.made))]
   if (times.length) s.push(t('Earlier times') + '\n' + times.map(i => line(when(i), i.name)).join('\n'))
-  if (e.stage === 'covered') s.push(t('I answer this again on %@, without looking at my first answer.', e.back ? Day.long(D(e.back)) : ''))
+  if (e.stage === 'covered') s.push(t('Comes back on %@', e.back ? Day.weekday(D(e.back)) : ''))
   else if (e.looks.length) s.push(t('Is this worth a week of my time?') + '\n' + e.looks.map(l => line(Day.long(D(l.on)), label(l.answer) + (l.why ? '. ' + l.why : ''))).join('\n'))
   if (e.work) {
     s.push(t('First thing to test') + '\n' + e.work.first, t('Stop if') + '\n' + e.work.stop)
@@ -297,8 +297,8 @@ export function brief(e, title, times) {
 }
 
 export function noteBrief(i) {
-  const s = [i.name + (i.gist ? '\n' + i.gist : ''), t('From my notes, %@.', when(i)) + (i.credit ? ` ${i.credit}.` : '') + (i.unchecked ? ' ' + t('Who else was involved was never checked.') : '')]
-  if (i.quote) s.push((i.voice === 'own' ? t('My words') : source(i)) + `\n"${i.quote}"`)
+  const s = [i.name + (i.gist ? '\n' + i.gist : ''), when(i) + (i.credit ? '\n' + i.credit : '')]
+  if (i.quote) s.push((source(i) ? source(i) + '\n' : '') + `"${i.quote}"`)
   if (i.text !== i.name) s.push((i.title === i.name ? '' : i.title + '\n') + i.text)
   return s.join('\n\n')
 }

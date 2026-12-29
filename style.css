@@ -4,7 +4,7 @@
   --paper: #F9F6ED; --sand: #EDE8D9; --rule: #C5C7B9; --ink: #192E31; --quiet: #4F5F5E; --teal: #075F63; --rust: #AD3723; --gold: #F2C45C; --sea: #075F63; --print: #192E31;
   --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px); --round: 10px;
   --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --poster: "Helvetica Neue", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif;
+  --poster: system-ui, -apple-system, "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --paper: #111F20; --sand: #1B2B2C; --rule: #3E4E4C; --ink: #F1ECDD; --quiet: #A7B2AC; --teal: #4DB0A8; --rust: #E8735A; --gold: #E9BC57; --sea: #1A6462; --print: #111F20 } }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
@@ -24,9 +24,9 @@ small { display: block; font: 700 15px/1.3 var(--poster); font-stretch: condense
 b { font-weight: 600 }
 
 /* The one loud line of a page: slanted, with a hard printed shadow. */
-.headline { font: oblique 9deg 900 28px/1.1 var(--poster); font-stretch: condensed; text-shadow: 2.5px 2.5px 0 var(--rule); letter-spacing: -.01em; padding-right: 4px; text-wrap: balance }
-.headline.large { font-size: 38px }
-.heading { font: 900 21px/1.2 var(--poster); font-stretch: condensed }
+.headline { font: 900 28px/1.14 var(--poster); font-stretch: condensed; text-shadow: 2.5px 2.5px 0 var(--rule); letter-spacing: -.01em; padding-right: 4px; text-wrap: balance } .headline span { display: inline-block; transform: skewX(-9deg); transform-origin: 0 82% }
+.headline.large { font-size: 34px }
+.heading { font: 900 20px/1.2 var(--poster); font-stretch: condensed }
 
 /* A page */
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; padding: var(--top) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px) }
@@ -36,39 +36,39 @@ b { font-weight: 600 }
 .below .scroll { border-bottom-color: var(--rule) }
 .column { max-width: 620px; margin: 0 auto; padding: 8px 20px 28px; display: flex; flex-direction: column; gap: 16px }
 .low .column { min-height: 100%; justify-content: flex-end }
-footer { padding: 12px 20px calc(14px + var(--low)) } footer > div { max-width: 580px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px } footer .headline { font-size: 27px }
-.plain, .icon { font: 700 18px/1 var(--poster); font-stretch: condensed; min-height: 44px; display: inline-flex; align-items: center; gap: 7px } .icon { min-width: 44px; justify-content: flex-end } button.plain.quiet { font: 15px/1.35 var(--text); color: var(--quiet) }
+footer { padding: 12px 20px calc(14px + var(--low)) } footer > div { max-width: 580px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px } 
+.plain, .icon { font: 700 17px/1 var(--poster); font-stretch: condensed; min-height: 44px; display: inline-flex; align-items: center; gap: 7px } .icon { min-width: 44px; justify-content: flex-end } button.plain.quiet { font: 15px/1.35 var(--text); color: var(--quiet) }
 .plain:active, .icon:active, .link:active, .small:active, .shelf:active { opacity: .4 }
-.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px } .top small { flex: none } .top .link { align-self: auto; min-height: 32px }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px } .top small { flex: none } .column .top .link { align-self: baseline; min-height: 44px }
 .stack { display: flex; flex-direction: column; gap: 16px } .stack:empty { display: none }
 
 /* Only things you can press stand on a printed shadow. When pressed they sink into it. */
-.press { flex: 1; min-height: 54px; padding: 10px 10px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--paper); box-shadow: 4px 4px 0 var(--ink); font: 700 21px/1.15 var(--poster); font-stretch: condensed; text-align: center; transition: transform .15s ease-out, box-shadow .15s ease-out }
+.press { flex: 1; min-height: 52px; padding: 10px 10px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--paper); box-shadow: 4px 4px 0 var(--ink); font: 700 20px/1.15 var(--poster); font-stretch: condensed; text-align: center; transition: transform .15s ease-out, box-shadow .15s ease-out }
 .press small { font-size: 13px; color: inherit }
 .press.main { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 -1px var(--rule), 4px 4px 0 1px var(--ink) } .press.yes { background: var(--teal); color: var(--paper) } .press.no { background: var(--rust); color: var(--paper) }
 .press:active, .card:active .slip, .pair:active, .sun:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); transition: none }
 .press:disabled { background: var(--sand); color: var(--quiet); border-color: var(--rule); box-shadow: none; transform: none; cursor: default }
 .two { display: flex; gap: 14px } .two .press { flex: 1 1 0 } .two.uneven .link { flex: none; padding: 0 12px }
-.link { font: 700 19px/1.2 var(--poster); font-stretch: condensed; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; align-self: center; text-align: center } .link.teal { color: var(--teal); font-size: 16px } .link.bad { align-self: start }
-.small { font: 700 16px/1 var(--poster); font-stretch: condensed; color: var(--teal); min-height: 44px; display: inline-flex; align-items: center; gap: 6px }
+.link { font: 700 17px/1.2 var(--poster); font-stretch: condensed; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; align-self: center; text-align: center } .link.teal { color: var(--teal); font-size: 15px } .column .link { align-self: flex-start; text-align: start }
+.small { font: 700 15px/1 var(--poster); font-stretch: condensed; color: var(--teal); min-height: 44px; display: inline-flex; align-items: center; gap: 6px }
 
 /* The paper slip every idea is printed on */
 .slip { position: relative; border: 2px solid var(--ink); border-radius: var(--round); background: var(--paper); overflow: hidden; min-height: 78px; display: flex }
 .edge { position: relative; flex: none; width: 36px; border-right: 2px solid var(--ink); background: var(--sand) } .edge .pattern { position: absolute; inset: 0 }
 .edge span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); font: 900 15px/1 var(--poster); font-stretch: condensed; background: var(--paper); border: 1px solid var(--ink); padding: 3px 6px }
-.body { flex: 1; padding: 13px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; justify-content: center } .body > b { font-size: 18px; line-height: 1.28 }
+.body { flex: 1; padding: 13px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; justify-content: center } .body > b { font-size: 17px; line-height: 1.28 }
 .card { display: block; width: 100% } .card .slip, .card.pair { box-shadow: 4px 4px 0 var(--ink); transition: transform .15s ease-out, box-shadow .15s ease-out }
-.card.pair { border: 2px solid var(--ink); border-radius: var(--round); overflow: hidden } .card.pair .mark { padding: 11px 14px } .card.pair .half { display: flex; min-height: 70px; align-items: stretch; border-top: 2px solid var(--ink) } .card.pair .half b { align-self: center; margin: 14px; font-size: 18px; line-height: 1.28 }
+.card.pair { border: 2px solid var(--ink); border-radius: var(--round); overflow: hidden } .card.pair .mark { padding: 11px 14px } .card.pair .half { display: flex; min-height: 70px; align-items: stretch; border-top: 2px solid var(--ink) } .card.pair .half b { align-self: center; margin: 14px; font-size: 17px; line-height: 1.28 }
 .mark { display: flex; align-items: center; gap: 7px; font: 700 15px/1.2 var(--poster); font-stretch: condensed } .mark::before { content: ""; width: 12px; height: 12px; border: 1px solid var(--ink); background: var(--ink) } .mark.teal::before { background: var(--teal) } .mark.gold::before { background: var(--gold) }
 .candidate { position: relative } .candidate.on .slip { box-shadow: none } .candidate.on .body { padding-bottom: 84px } .candidate.on .card:active .slip { transform: none } .candidate > .press { position: absolute; left: 52px; right: 16px; bottom: 16px }
 .quote { font-size: 16px } .quote small { font-size: 13px }
-.box { border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); padding: 14px; display: flex; flex-direction: column; gap: 12px } .box b { font-size: 18px; white-space: pre-line }
+.box { border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); padding: 14px; display: flex; flex-direction: column; gap: 12px } .box b { font-size: 17px; white-space: pre-line }
 
 /* Today */
 .today { display: flex; justify-content: space-between; align-items: flex-start } .home .column { padding-bottom: 20px }
 .shore { position: relative; flex: none; --shore: clamp(232px, calc(var(--tall, 100dvh) * .34), 300px); --sun: min(calc(var(--shore) * .72), 206px); height: calc(var(--shore) + var(--low)); overflow: hidden; margin: 0 calc(-1 * env(safe-area-inset-right, 0px)) 0 calc(-1 * env(safe-area-inset-left, 0px)) }
 .shore > .print-dots { position: absolute; inset: 0 }
-.sun { position: absolute; top: 6px; left: calc(50% - var(--sun) / 2); width: var(--sun); height: var(--sun); border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 calc(var(--sun) * .12) calc(var(--sun) * .12); text-align: center; font: 900 21px/1.05 var(--poster); font-stretch: condensed; transition: transform .15s ease-out, box-shadow .15s ease-out; overflow: hidden }
+.sun { position: absolute; top: 6px; left: calc(50% - var(--sun) / 2); width: var(--sun); height: var(--sun); border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 calc(var(--sun) * .12) calc(var(--sun) * .12); text-align: center; font: 900 20px/1.05 var(--poster); font-stretch: condensed; transition: transform .15s ease-out, box-shadow .15s ease-out; overflow: hidden }
 .sun .print-dots { position: absolute; inset: 0 } .sun .symbol { width: calc(var(--sun) * .26); height: calc(var(--sun) * .26); position: relative; stroke-width: 2.6 } .sun span { position: relative }
 .sea { position: absolute; left: 0; width: 100%; top: calc(var(--sun) * .86 - 16px); height: calc(var(--shore) + var(--low) - var(--sun) * .86 + 56px); pointer-events: none }
 
@@ -82,7 +82,7 @@ footer { padding: 12px 20px calc(14px + var(--low)) } footer > div { max-width: 
 .rows > * + * { border-top: 1px solid var(--rule) } .rows:has(> *) { border-bottom: 1px solid var(--rule) }
 
 /* Lists */
-.row { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 0; min-height: 52px; border-bottom: 1px solid var(--rule); justify-content: center } .row b { font-size: 17.5px; line-height: 1.28 } .row:active { background: var(--sand); box-shadow: -20px 0 0 var(--sand), 20px 0 0 var(--sand) }
+.row { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 0; min-height: 52px; border-bottom: 1px solid var(--rule); justify-content: center } .row b { font-size: 17px; line-height: 1.28 } .row:active { background: var(--sand); box-shadow: -20px 0 0 var(--sand), 20px 0 0 var(--sand) }
 .row.line, .row.set { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px } .row.line > span, .row.set > span { flex: 1 } .row.set { min-height: 64px } .row.set .symbol { width: 24px; height: 24px } .row.set span { display: block } .row.set > b { flex: 1 } .rows .row { border-bottom: 0 }
 .shelf { position: relative; width: 100%; min-height: 56px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 10px } .shelf .pattern { position: absolute; inset: 0 } .shelf b, .shelf span { position: relative; background: var(--paper); border: 1px solid var(--ink); min-height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font: 900 20px/1 var(--poster); font-stretch: condensed } .shelf span { font-size: 15px; font-weight: 700 }
 .ideas .column { gap: 10px } .ideas .search { margin: 6px 0 } .ideas .heading { margin: 22px 0 6px } .ideas .shelf { margin: 5px 0 }
@@ -103,7 +103,7 @@ dialog { width: min(420px, calc(100vw - 40px)); background: var(--paper); color:
 /* The years, the flap, the stamp */
 .years { position: relative; height: 172px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); overflow: hidden; display: grid; place-items: center } .years .pattern { position: absolute; inset: 0 } .years span { position: relative; font: 900 104px/1.02 var(--poster); font-stretch: condensed; font-variant-numeric: tabular-nums; background: var(--paper); border: 3px solid var(--ink); padding: 4px 18px 0; transform: scale(.96) } .years.month span { font-size: 64px; padding: 8px 18px } .years.down span { transform: rotate(-3deg); transition: transform .3s cubic-bezier(.3, 1.9, .5, 1) } .years.still span { transition: none }
 .cover { position: relative; height: 164px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); display: grid; place-items: center; perspective: 900px } .cover.short { height: 132px }
-.flap { position: absolute; inset: -2px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--gold); overflow: hidden; display: grid; place-items: center; transform-origin: 50% 0; backface-visibility: hidden } .flap .pattern { position: absolute; inset: 0 } .flap span { position: relative; margin: 0 18px; background: var(--paper); border: 1px solid var(--ink); padding: 9px 16px; font: 900 21px/1.2 var(--poster); font-stretch: condensed; text-align: center; text-wrap: balance }
+.flap { position: absolute; inset: -2px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--gold); overflow: hidden; display: grid; place-items: center; transform-origin: 50% 0; backface-visibility: hidden } .flap .pattern { position: absolute; inset: 0 } .flap span { position: relative; margin: 0 18px; background: var(--paper); border: 1px solid var(--ink); padding: 9px 16px; font: 900 20px/1.2 var(--poster); font-stretch: condensed; text-align: center; text-wrap: balance }
 .landing .flap { animation: fold .34s .7s cubic-bezier(.4, 0, .3, 1.15) both } .landing .stamp { animation: land .2s ease-in both; scale: 1.6 }
 .stamp { display: inline-block; font: 900 24px/1 var(--poster); font-stretch: condensed; text-transform: uppercase; padding: 9px 14px 7px; border: 3.5px solid; border-radius: 5px; background: var(--paper); outline: 1px solid; outline-offset: -8px; rotate: -6deg } .stamp.yes { color: var(--teal) } .stamp.no { color: var(--rust); rotate: 5deg }
 .looks { display: flex; gap: 14px } .look { flex: 1; min-height: 140px; position: relative; border: 2px solid var(--ink); border-radius: var(--round); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; perspective: 700px } .look > small { align-self: flex-start } .look > p { align-self: stretch; font-size: 16px } .look .stamp { scale: 1.2; margin: 6px 0 }
@@ -122,8 +122,8 @@ dialog { width: min(420px, calc(100vw - 40px)); background: var(--paper); color:
 @media (prefers-reduced-motion: no-preference) { .push { animation: push .22s cubic-bezier(.2, .8, .3, 1) } .pop { animation: pop .2s cubic-bezier(.2, .8, .3, 1) } .swap { animation: appear .18s ease-out } .late { animation: appear .2s .4s both } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important } }
 
-/* A computer or an iPad: more air, and the mouse shows what can be pressed. */
-@media (min-width: 700px) { .column { padding-top: 20px; gap: 20px } .bar { width: 100%; max-width: 620px; margin: 0 auto; min-height: 60px } .headline { font-size: 34px } .headline.large { font-size: 46px } }
+/* A computer or an iPad: the top bar ends where the page ends, and the mouse shows what can be pressed. */
+@media (min-width: 700px) { .bar { width: 100%; max-width: 620px; margin: 0 auto } }
 @media (hover: hover) { .press:not(:disabled):hover, .card:hover .slip, .card.pair:hover, .sun:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink) } .press.main:not(:disabled):hover { box-shadow: 5px 5px 0 -1px var(--rule), 5px 5px 0 1px var(--ink) } .press:not(:disabled):active, .card:active .slip, .card.pair:active, .sun:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink) } .candidate.on .card .slip { transform: none !important; box-shadow: none !important } .row:hover b, .plain:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px } }
 @media (max-height: 560px) { .shore { --shore: 150px } .sun { font-size: 16px } }
 
