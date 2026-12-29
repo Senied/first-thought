@@ -1,5 +1,5 @@
 // Keeps the app on this device, so it opens at once and without internet. FILES and the version are written by tools/make_web.py.
-const VERSION = '5f3a799b059c', FILES = ["./", "LICENSES.txt", "README.md", "app.js", "art.js", "average.bin", "core.js", "icon-180.png", "icon-192.png", "icon-512.png", "kernel.wasm", "manifest.webmanifest", "privacy.html", "search.js", "store.js", "style.css", "texts.json", "worker.js"], APP = 'app-' + VERSION, MODEL = 'model-e5-small-46'
+const VERSION = 'a11a02df5f13', FILES = ["./", "LICENSES.txt", "app.js", "art.js", "average.bin", "core.js", "icon-180.png", "icon-192.png", "icon-512.png", "kernel.wasm", "manifest.webmanifest", "privacy.html", "search.js", "store.js", "style.css", "texts.json", "worker.js"], APP = 'app-' + VERSION, MODEL = 'model-e5-small-46'
 
 self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(APP); await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))); await self.skipWaiting() })()))
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== APP && k !== MODEL) await caches.delete(k); await self.clients.claim() })()))
