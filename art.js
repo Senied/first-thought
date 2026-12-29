@@ -138,7 +138,7 @@ const SYMBOLS = {
   search: 'M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21', pen: 'M4 20l1-4.5L16.5 4a2.1 2.1 0 013 0l.5.5a2.1 2.1 0 010 3L8.500 19 4 20zM14 6.500l3.500 3.500',
   tray: 'M3 13l3-8h12l3 8v6H3v-6zM3 13h5.500l1.500 3h4l1.500-3H21', dots: 'M5 12h.01M12 12h.01M19 12h.01', share: 'M12 15V3.500M8 7l4-4 4 4M7 10.500H5V21h14V10.500h-2',
   bring: 'M12 3v11M8 10.500l4 4 4-4M4 14v6h16v-6', save: 'M12 15V4M8 7.500l4-4 4 4M4 14v6h16v-6', restore: 'M4 12a8 8 0 108-8 8.500 8.500 0 00-6 2.500L4 8.500M4 4v4.500h4.500', page: 'M6 3h8l4 4v14H6zM9 11h6M9 15h6',
-  play: 'M7 4.500v15l12-7.500z', stop: 'M6 6h12v12H6z', phone: 'M7 2.500h10v19H7zM11 18.500h2',
+  day: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7', play: 'M7 4.500v15l12-7.500z', stop: 'M6 6h12v12H6z', phone: 'M7 2.500h10v19H7zM11 18.500h2',
 }
 export function symbol(name, cls = '') {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path')

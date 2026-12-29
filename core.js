@@ -7,9 +7,11 @@ let texts = {}, plurals = new Intl.PluralRules('en')
 export let lang = 'en', locale = 'en-US'
 export const LANGUAGES = { en: 'en-US', de: 'de', it: 'it', es: 'es', fr: 'fr', 'pt-BR': 'pt-BR' }
 
+/** The first language on the list that the app speaks. */
+export function pickLanguage(wanted) { for (const w of wanted) { const hit = Object.keys(LANGUAGES).find(k => w.toLowerCase().startsWith(k.slice(0, 2))); if (hit) return hit } return 'en' }
+
 export function speak(all, wanted) {
-  lang = 'en'
-  for (const w of wanted) { const hit = Object.keys(LANGUAGES).find(k => w.toLowerCase().startsWith(k.slice(0, 2))); if (hit) { lang = hit; break } }
+  lang = pickLanguage(wanted)
   locale = LANGUAGES[lang]; texts = all[lang] ?? {}; plurals = new Intl.PluralRules(locale)
   styles.clear()
 }
