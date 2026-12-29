@@ -1,0 +1,130 @@
+/* The printed look: paper, one ink, three flat colors with one meaning each. At night the paper is dark and the ink is light. */
+:root {
+  color-scheme: light dark;
+  --paper: #F9F6ED; --sand: #EDE8D9; --rule: #C5C7B9; --ink: #192E31; --quiet: #4F5F5E; --teal: #075F63; --rust: #AD3723; --gold: #F2C45C; --sea: #075F63; --print: #192E31;
+  --top: env(safe-area-inset-top, 0px); --low: env(safe-area-inset-bottom, 0px); --round: 10px;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --poster: "Helvetica Neue", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root { --paper: #111F20; --sand: #1B2B2C; --rule: #3E4E4C; --ink: #F1ECDD; --quiet: #A7B2AC; --teal: #4DB0A8; --rust: #E8735A; --gold: #E9BC57; --sea: #1A6462; --print: #111F20 } }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--paper) }
+body { color: var(--ink); font: 17px/1.36 var(--text); -webkit-text-size-adjust: 100%; accent-color: var(--teal) }
+#app { height: var(--tall, 100dvh); display: flex; flex-direction: column }
+h1, h2, p { margin: 0; overflow-wrap: break-word } [hidden] { display: none !important }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; margin: 0 }
+button { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; touch-action: manipulation }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px } main:focus { outline: 0 }
+small { display: block; font: 700 15px/1.3 var(--poster); font-stretch: condensed; color: var(--quiet) }
+.symbol { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.25em; transition: transform .2s }
+.symbol.i-play, .symbol.i-stop { fill: currentColor; width: 1em; height: 1em } .symbol.i-dots { stroke-width: 4 } .symbol.turned { transform: rotate(180deg) } .symbol.i-right { width: .9em; height: .9em; color: var(--quiet) }
+.pattern, .print-dots { display: block; width: 100%; height: 100% }
+.quiet { color: var(--quiet); font-size: 15px } .idea { font-size: 20px; line-height: 1.28; font-weight: 600; white-space: pre-line } .bad { color: var(--rust) }
+.six, .clip, .clip3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden } .six { -webkit-line-clamp: 6 } .clip3 { -webkit-line-clamp: 3 }
+b { font-weight: 600 }
+
+/* The one loud line of a page: slanted, with a hard printed shadow. */
+.headline { font: oblique 9deg 900 28px/1.1 var(--poster); font-stretch: condensed; text-shadow: 2.5px 2.5px 0 var(--rule); letter-spacing: -.01em; padding-right: 4px; text-wrap: balance }
+.headline.large { font-size: 38px }
+.heading { font: 900 21px/1.2 var(--poster); font-stretch: condensed }
+
+/* A page */
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; padding: var(--top) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px) }
+.bar { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 20px; border-bottom: 1px solid transparent; position: relative; z-index: 3 }
+.above .bar, .home.above .scroll { border-color: var(--rule) }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid transparent; border-bottom: 1px solid transparent; scrollbar-width: thin; scrollbar-color: var(--rule) transparent }
+.below .scroll { border-bottom-color: var(--rule) }
+.column { max-width: 620px; margin: 0 auto; padding: 8px 20px 28px; display: flex; flex-direction: column; gap: 16px }
+.low .column { min-height: 100%; justify-content: flex-end }
+footer { padding: 12px 20px calc(14px + var(--low)) } footer > div { max-width: 580px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px } footer .headline { font-size: 27px }
+.plain, .icon { font: 700 18px/1 var(--poster); font-stretch: condensed; min-height: 44px; display: inline-flex; align-items: center; gap: 7px } .icon { min-width: 44px; justify-content: flex-end } button.plain.quiet { font: 15px/1.35 var(--text); color: var(--quiet) }
+.plain:active, .icon:active, .link:active, .small:active, .shelf:active { opacity: .4 }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px } .top small { flex: none } .top .link { align-self: auto; min-height: 32px }
+.stack { display: flex; flex-direction: column; gap: 16px } .stack:empty { display: none }
+
+/* Only things you can press stand on a printed shadow. When pressed they sink into it. */
+.press { flex: 1; min-height: 54px; padding: 10px 10px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--paper); box-shadow: 4px 4px 0 var(--ink); font: 700 21px/1.15 var(--poster); font-stretch: condensed; text-align: center; transition: transform .15s ease-out, box-shadow .15s ease-out }
+.press small { font-size: 13px; color: inherit }
+.press.main { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 -1px var(--rule), 4px 4px 0 1px var(--ink) } .press.yes { background: var(--teal); color: var(--paper) } .press.no { background: var(--rust); color: var(--paper) }
+.press:active, .card:active .slip, .pair:active, .sun:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); transition: none }
+.press:disabled { background: var(--sand); color: var(--quiet); border-color: var(--rule); box-shadow: none; transform: none; cursor: default }
+.two { display: flex; gap: 14px } .two .press { flex: 1 1 0 } .two.uneven .link { flex: none; padding: 0 12px }
+.link { font: 700 19px/1.2 var(--poster); font-stretch: condensed; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; align-self: center; text-align: center } .link.teal { color: var(--teal); font-size: 16px } .link.bad { align-self: start }
+.small { font: 700 16px/1 var(--poster); font-stretch: condensed; color: var(--teal); min-height: 44px; display: inline-flex; align-items: center; gap: 6px }
+
+/* The paper slip every idea is printed on */
+.slip { position: relative; border: 2px solid var(--ink); border-radius: var(--round); background: var(--paper); overflow: hidden; min-height: 78px; display: flex }
+.edge { position: relative; flex: none; width: 36px; border-right: 2px solid var(--ink); background: var(--sand) } .edge .pattern { position: absolute; inset: 0 }
+.edge span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-90deg); font: 900 15px/1 var(--poster); font-stretch: condensed; background: var(--paper); border: 1px solid var(--ink); padding: 3px 6px }
+.body { flex: 1; padding: 13px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; justify-content: center } .body > b { font-size: 18px; line-height: 1.28 }
+.card { display: block; width: 100% } .card .slip, .card.pair { box-shadow: 4px 4px 0 var(--ink); transition: transform .15s ease-out, box-shadow .15s ease-out }
+.card.pair { border: 2px solid var(--ink); border-radius: var(--round); overflow: hidden } .card.pair .mark { padding: 11px 14px } .card.pair .half { display: flex; min-height: 70px; align-items: stretch; border-top: 2px solid var(--ink) } .card.pair .half b { align-self: center; margin: 14px; font-size: 18px; line-height: 1.28 }
+.mark { display: flex; align-items: center; gap: 7px; font: 700 15px/1.2 var(--poster); font-stretch: condensed } .mark::before { content: ""; width: 12px; height: 12px; border: 1px solid var(--ink); background: var(--ink) } .mark.teal::before { background: var(--teal) } .mark.gold::before { background: var(--gold) }
+.candidate { position: relative } .candidate.on .slip { box-shadow: none } .candidate.on .body { padding-bottom: 84px } .candidate.on .card:active .slip { transform: none } .candidate > .press { position: absolute; left: 52px; right: 16px; bottom: 16px }
+.quote { font-size: 16px } .quote small { font-size: 13px }
+.box { border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); padding: 14px; display: flex; flex-direction: column; gap: 12px } .box b { font-size: 18px; white-space: pre-line }
+
+/* Today */
+.today { display: flex; justify-content: space-between; align-items: flex-start } .home .column { padding-bottom: 20px }
+.shore { position: relative; flex: none; --shore: clamp(232px, calc(var(--tall, 100dvh) * .34), 300px); --sun: min(calc(var(--shore) * .72), 206px); height: calc(var(--shore) + var(--low)); overflow: hidden; margin: 0 calc(-1 * env(safe-area-inset-right, 0px)) 0 calc(-1 * env(safe-area-inset-left, 0px)) }
+.shore > .print-dots { position: absolute; inset: 0 }
+.sun { position: absolute; top: 6px; left: calc(50% - var(--sun) / 2); width: var(--sun); height: var(--sun); border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 calc(var(--sun) * .12) calc(var(--sun) * .12); text-align: center; font: 900 21px/1.05 var(--poster); font-stretch: condensed; transition: transform .15s ease-out, box-shadow .15s ease-out; overflow: hidden }
+.sun .print-dots { position: absolute; inset: 0 } .sun .symbol { width: calc(var(--sun) * .26); height: calc(var(--sun) * .26); position: relative; stroke-width: 2.6 } .sun span { position: relative }
+.sea { position: absolute; left: 0; width: 100%; top: calc(var(--sun) * .86 - 16px); height: calc(var(--shore) + var(--low) - var(--sun) * .86 + 56px); pointer-events: none }
+
+/* Fields */
+.field, .search { width: 100%; background: var(--sand); border: 2px solid var(--ink); border-radius: var(--round) } .field { display: block; padding: 13px 14px; resize: none; overflow: hidden; line-height: 1.36 } .field:focus, .search:focus-within { outline: 3px solid var(--teal); outline-offset: 2px }
+::placeholder { color: var(--quiet); opacity: 1; font-weight: 400 }
+.search { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 52px } .search input { flex: 1; border: 0; background: none; outline: 0; height: 48px; appearance: none } .search input::-webkit-search-cancel-button { appearance: none }
+.asked { display: flex; flex-direction: column; gap: 8px; font-weight: 600 } .asked .field { font-weight: 400 } .asked .press { font-size: 18px }
+.dayrow { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 600 } input[type=date] { background: var(--sand); border: 0; border-radius: 18px; padding: 7px 13px; font-weight: 400; min-height: 38px }
+.why { padding: 14px 0; display: flex; flex-direction: column } .kept { display: flex; align-items: center; gap: 8px; color: var(--teal); font-weight: 600; min-height: 56px }
+.rows > * + * { border-top: 1px solid var(--rule) } .rows:has(> *) { border-bottom: 1px solid var(--rule) }
+
+/* Lists */
+.row { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 0; min-height: 52px; border-bottom: 1px solid var(--rule); justify-content: center } .row b { font-size: 17.5px; line-height: 1.28 } .row:active { background: var(--sand); box-shadow: -20px 0 0 var(--sand), 20px 0 0 var(--sand) }
+.row.line, .row.set { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px } .row.line > span, .row.set > span { flex: 1 } .row.set { min-height: 64px } .row.set .symbol { width: 24px; height: 24px } .row.set span { display: block } .row.set > b { flex: 1 } .rows .row { border-bottom: 0 }
+.shelf { position: relative; width: 100%; min-height: 56px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 10px } .shelf .pattern { position: absolute; inset: 0 } .shelf b, .shelf span { position: relative; background: var(--paper); border: 1px solid var(--ink); min-height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font: 900 20px/1 var(--poster); font-stretch: condensed } .shelf span { font-size: 15px; font-weight: 700 }
+.ideas .column { gap: 10px } .ideas .search { margin: 6px 0 } .ideas .heading { margin: 22px 0 6px } .ideas .shelf { margin: 5px 0 }
+.fold { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center } .fold .heading { margin: 0 } .fold span { display: flex; align-items: center; gap: 8px; font-weight: 600 }
+.full { display: flex; flex-direction: column; gap: 8px; user-select: text; -webkit-user-select: text; white-space: pre-line }
+.history { display: flex; flex-direction: column; gap: 12px } .history p { white-space: pre-line }
+.print { display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--quiet); padding-top: 8px }
+.bars { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px 10px; align-items: center } .bars i { height: 14px; background: var(--ink) } .bars small { color: var(--quiet) }
+.part { height: 8px; background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--part, 0) * 100%) 100% no-repeat var(--rule) } .wait { display: flex; flex-direction: column; gap: 8px }
+
+/* Menu, questions, undo */
+.menu { position: relative } .menu summary { list-style: none; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; cursor: pointer } .menu summary::-webkit-details-marker { display: none } .menu > div { position: absolute; right: 0; top: 44px; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--round); box-shadow: 4px 4px 0 var(--ink); min-width: 190px; overflow: hidden } .menu > div button { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 50px; padding: 0 14px; font-weight: 600 } .menu > div button + button { border-top: 1px solid var(--rule) } .menu > div button:active { background: var(--sand) }
+dialog { width: min(420px, calc(100vw - 40px)); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--ink); padding: 20px } dialog::backdrop { background: rgb(17 31 32 / .45) } dialog h2 { font-size: 20px; line-height: 1.28 } dialog p { margin-top: 8px; white-space: pre-line; max-height: 50vh; overflow-y: auto; user-select: text; -webkit-user-select: text } dialog .two { margin-top: 20px } dialog .press { font-size: 19px }
+#done { position: relative; height: 0; z-index: 4 } .undo { position: absolute; bottom: 12px; left: 20px; right: 20px; max-width: 580px; margin: 0 auto; background: var(--ink); color: var(--paper); border-radius: var(--round); padding: 7px 16px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; animation: rise .2s ease-out } .undo > div { flex: 1 } .undo b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .undo small { color: inherit; font: 13px/1.3 var(--text) }
+.problem, .aside { padding: calc(8px + var(--top)) 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; background: var(--rust); color: var(--paper); font-weight: 600 } .aside { background: var(--gold); color: var(--print); font-weight: 400 } .problem ~ .page, .aside ~ .page { padding-top: 0 }
+
+/* The years, the flap, the stamp */
+.years { position: relative; height: 172px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); overflow: hidden; display: grid; place-items: center } .years .pattern { position: absolute; inset: 0 } .years span { position: relative; font: 900 104px/1.02 var(--poster); font-stretch: condensed; font-variant-numeric: tabular-nums; background: var(--paper); border: 3px solid var(--ink); padding: 4px 18px 0; transform: scale(.96) } .years.month span { font-size: 64px; padding: 8px 18px } .years.down span { transform: rotate(-3deg); transition: transform .3s cubic-bezier(.3, 1.9, .5, 1) } .years.still span { transition: none }
+.cover { position: relative; height: 164px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--sand); display: grid; place-items: center; perspective: 900px } .cover.short { height: 132px }
+.flap { position: absolute; inset: -2px; border: 2px solid var(--ink); border-radius: var(--round); background: var(--gold); overflow: hidden; display: grid; place-items: center; transform-origin: 50% 0; backface-visibility: hidden } .flap .pattern { position: absolute; inset: 0 } .flap span { position: relative; margin: 0 18px; background: var(--paper); border: 1px solid var(--ink); padding: 9px 16px; font: 900 21px/1.2 var(--poster); font-stretch: condensed; text-align: center; text-wrap: balance }
+.landing .flap { animation: fold .34s .7s cubic-bezier(.4, 0, .3, 1.15) both } .landing .stamp { animation: land .2s ease-in both; scale: 1.6 }
+.stamp { display: inline-block; font: 900 24px/1 var(--poster); font-stretch: condensed; text-transform: uppercase; padding: 9px 14px 7px; border: 3.5px solid; border-radius: 5px; background: var(--paper); outline: 1px solid; outline-offset: -8px; rotate: -6deg } .stamp.yes { color: var(--teal) } .stamp.no { color: var(--rust); rotate: 5deg }
+.looks { display: flex; gap: 14px } .look { flex: 1; min-height: 140px; position: relative; border: 2px solid var(--ink); border-radius: var(--round); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; perspective: 700px } .look > small { align-self: flex-start } .look > p { align-self: stretch; font-size: 16px } .look .stamp { scale: 1.2; margin: 6px 0 }
+.over { position: absolute; inset: 0 } .over .flap { box-shadow: 4px 4px 0 var(--ink) } .lifting .flap { animation: lift .4s ease-in-out both; box-shadow: none } .lifting .over { pointer-events: none }
+
+/* Torn paper */
+.tear { overflow: hidden } .table { flex: 1; min-height: 240px; display: grid; place-items: center } .tear .words { width: 100%; max-width: 616px; margin: 0 auto; padding: 0 20px calc(18px + var(--low)); display: flex; flex-direction: column; gap: 14px }
+.torn { --apart: 1; position: relative; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none } .torn.held { cursor: grabbing }
+.torn .half { position: absolute; top: 0; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1) } .held .half { transition: none } .torn .left { left: 0; transform: translate(calc(-3px * var(--apart)), calc(10px * var(--apart))) rotate(calc(-3deg * var(--apart))) } .torn .right { right: 0; transform: translate(calc(3px * var(--apart)), calc(-10px * var(--apart))) rotate(calc(2.6deg * var(--apart))) }
+.torn svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round } .torn svg.shade { fill: var(--ink); translate: 4px 4px }
+.sheet { position: absolute; top: 0; bottom: 0; left: 0; right: -14px; background: var(--sand); display: flex; flex-direction: column } .right .sheet { left: -14px; right: 0; background: var(--paper) } .sheet .words { flex: 1; min-height: 0; overflow: hidden; padding: 14px 36px 8px 14px; display: flex; flex-direction: column; gap: 8px } .right .sheet .words { padding: 14px 14px 8px 36px } .sheet .pattern { flex: none; height: 56px; border-top: 2px solid var(--ink) } .sheet .idea { font-size: clamp(16px, 4.6vw, 20px) } .sheet .more { font-size: 13.5px; line-height: 1.35 }
+
+/* Movement: short, and never when it is switched off */
+@keyframes rise { from { transform: translateY(20px); opacity: 0 } } @keyframes fold { from { transform: rotateX(100deg) } } @keyframes land { from { scale: 2.7; opacity: 0 } } @keyframes lift { to { transform: rotateX(100deg) } }
+@keyframes push { from { transform: translateX(28px); opacity: 0 } } @keyframes pop { from { transform: translateX(-28px); opacity: 0 } } @keyframes appear { from { opacity: 0 } }
+@media (prefers-reduced-motion: no-preference) { .push { animation: push .22s cubic-bezier(.2, .8, .3, 1) } .pop { animation: pop .2s cubic-bezier(.2, .8, .3, 1) } .swap { animation: appear .18s ease-out } .late { animation: appear .2s .4s both } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important } }
+
+/* A computer or an iPad: more air, and the mouse shows what can be pressed. */
+@media (min-width: 700px) { .column { padding-top: 20px; gap: 20px } .bar { width: 100%; max-width: 620px; margin: 0 auto; min-height: 60px } .headline { font-size: 34px } .headline.large { font-size: 46px } }
+@media (hover: hover) { .press:not(:disabled):hover, .card:hover .slip, .card.pair:hover, .sun:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink) } .press.main:not(:disabled):hover { box-shadow: 5px 5px 0 -1px var(--rule), 5px 5px 0 1px var(--ink) } .press:not(:disabled):active, .card:active .slip, .card.pair:active, .sun:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink) } .candidate.on .card .slip { transform: none !important; box-shadow: none !important } .row:hover b, .plain:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px } }
+@media (max-height: 560px) { .shore { --shore: 150px } .sun { font-size: 16px } }
+
+/* A page of plain text: privacy and help */
+html:has(.paper) { overflow: auto } .paper { height: auto; overflow: visible } .text { padding: calc(28px + var(--top)) 20px calc(48px + var(--low)) } .text .heading { margin-top: 14px } .text ul { margin: 0; padding-left: 20px } .text a { color: var(--teal) }
