@@ -89,6 +89,7 @@ footer { padding: 12px 20px calc(14px + var(--low)) } footer > div { max-width: 
 .fold { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center } .fold .heading { margin: 0 } .fold span { display: flex; align-items: center; gap: 8px; font-weight: 600 }
 .full { display: flex; flex-direction: column; gap: 8px; user-select: text; -webkit-user-select: text; white-space: pre-line }
 .history { display: flex; flex-direction: column; gap: 12px } .history p { white-space: pre-line }
+.print a { color: var(--ink); font: 700 16px/1 var(--poster); font-stretch: condensed; min-height: 44px; align-self: flex-start; display: inline-flex; align-items: center }
 .print { display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--quiet); padding-top: 8px }
 .bars { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px 10px; align-items: center } .bars i { height: 14px; background: var(--ink) } .bars small { color: var(--quiet) }
 .part { height: 8px; background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--part, 0) * 100%) 100% no-repeat var(--rule) } .wait { display: flex; flex-direction: column; gap: 8px }

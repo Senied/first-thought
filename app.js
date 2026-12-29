@@ -526,7 +526,7 @@ const pages = {
       !standalone && (install || iOS) && row(t('Install on this device'), iOS ? t('Tap Share, then Add to Home Screen, and open First Thought from there. Ideas you write here in the browser do not move along.') : t('It opens like an app, also without internet.'), 'phone', () => { install?.prompt(); install = null }),
       row(t('Save a backup'), l.book.saved ? t('Last backup %@', Day.long(D(l.book.saved))) : t('One file with every idea, answer and recording'), 'save', backup), row(t('Restore a backup'), t('First you see what will be added'), 'restore', restore),
       l.entries.length ? row(t('Share everything as text'), t('All ideas and answers, readable anywhere'), 'page', () => share([...l.entries].reverse().map(e => brief(e, title(e), times(e))).join('\n\n\n'))) : null),
-    h('div.print', {}, h('p', {}, t('Everything stays in this browser on this device. There is no account, and nothing is sent anywhere.')), h('p', {}, t('If you clear the data of this browser, your ideas are gone. Save a backup now and then.')), h('p', {}, t('The search can miss some earlier ideas. Only you decide whether two ideas are the same.')))] })
+    h('div.print', {}, h('p', {}, t('Everything stays in this browser on this device. There is no account, and nothing is sent anywhere.')), h('p', {}, t('If you clear the data of this browser, your ideas are gone. Save a backup now and then.')), h('p', {}, t('The search can miss some earlier ideas. Only you decide whether two ideas are the same.')), h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, t('Privacy and help')))] })
   },
 
   bring(p, s) {
