@@ -5,7 +5,7 @@ import * as store from './store.js'
 
 // Changes with the language model, so old rows are never mixed with new ones.
 const MODEL = 'e5-small-46', SIZE = 45591696
-let encoder, words, matcher, ideas = [], pack, average, brought = new Map(), rows, fresh = new Map(), loading
+let encoder, words, matcher, ideas = [], pack, packed = new Set(), average, brought = new Map(), rows, fresh = new Map(), loading
 
 const numbers = async (name, make) => make(await (await fetch(name)).arrayBuffer())
 
@@ -33,13 +33,13 @@ async function keep() { const now = [...fresh]; fresh = new Map(); if (now.lengt
 
 const jobs = {
   /** The word search is ready at once. */
-  words(m) { ideas = m.ideas; pack = m.pack; words = new Words(ideas, pack?.words); matcher = null },
+  words(m) { ideas = m.ideas; pack = m.pack; packed = new Set(pack?.ids); words = new Words(ideas, pack?.words); matcher = null },
 
   /** Loads the language model and prepares the search by meaning. */
   async meaning() {
     loading ??= (async () => {
-      const [e, a] = await Promise.all([model(), numbers('average.bin', b => new Float32Array(b))])
-      encoder = e; average = a
+      // The small file first: when it is missing, the large one does not go on loading for nothing.
+      average = await numbers('average.bin', b => new Float32Array(b)); encoder = await model()
       rows = await store.all('rows').catch(() => new Map())
       if (rows.get('model') !== MODEL) { rows = new Map(); fresh.set('model', MODEL) }
     })()
@@ -47,9 +47,9 @@ const jobs = {
     match()
   },
 
-  /** Works out what the search needs for notes from other apps, and tells how far it is. */
+  /** Works out what the search needs for every note that did not come with a notes file, and tells how far it is. */
   async prepare() {
-    const left = ideas.filter(i => i.id.startsWith('note-') && !row(i.id))
+    const left = ideas.filter(i => !packed.has(i.id) && !row(i.id))
     let last = performance.now()
     for (const [n, i] of left.entries()) {
       const v = Matcher.rows(i, encoder)
@@ -79,13 +79,13 @@ const jobs = {
 }
 
 function match() {
-  for (const i of ideas) if (i.id.startsWith('note-') && row(i.id)) brought.set(i.id, row(i.id))
+  for (const i of ideas) if (!packed.has(i.id) && row(i.id)) brought.set(i.id, row(i.id))
   matcher = new Matcher({ ideas, words, encoder, average, pack, brought })
 }
 
 let line = Promise.resolve()
 onmessage = ({ data: { id, job, with: w } }) => {
-  // One after the other, except the loading of the model, so the word search answers meanwhile.
+  // One after the other, except the loading of the model and a search, so a search never waits for the notes being prepared.
   const run = async () => { try { postMessage({ id, ok: await jobs[job](w ?? {}) }) } catch (e) { postMessage({ id, error: String(e?.message ?? e) }) } }
-  if (job === 'meaning' && !encoder) run(); else line = line.then(run)
+  if ((job === 'meaning' && !encoder) || job === 'near' || job === 'neighbors') run(); else line = line.then(run)
 }

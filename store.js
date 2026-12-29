@@ -4,15 +4,23 @@ let opening
 const open = () => opening ??= new Promise((yes, no) => {
   const r = indexedDB.open('first-thought', 1)
   r.onupgradeneeded = () => { for (const s of ['main', 'rows', 'recordings']) r.result.createObjectStore(s) }
-  r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); opening = null }; yes(r.result) }
+  // The browser may close it by itself, for example when website data is cleared. The next action opens it again.
+  r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); opening = null }; r.result.onclose = () => { opening = null }; yes(r.result) }
   r.onerror = r.onblocked = () => { opening = null; no(r.error ?? new Error('blocked')) }
 })
 
 /** Runs one action and waits until it is on the disk. */
-async function act(store, mode, work) {
+async function act(store, mode, work, again = true) {
   const db = await open()
+  let x
+  try { x = db.transaction(store, mode, { durability: 'strict' }) } catch (e) {
+    // Closed without a word, for example after a long time in the background.
+    if (!again || e.name !== 'InvalidStateError') throw e
+    opening = null
+    return act(store, mode, work, false)
+  }
   return new Promise((yes, no) => {
-    const x = db.transaction(store, mode, { durability: 'strict' }), r = work(x.objectStore(store))
+    const r = work(x.objectStore(store))
     x.oncomplete = () => yes(r?.result); x.onerror = x.onabort = () => no(x.error ?? new Error('not saved'))
   })
 }

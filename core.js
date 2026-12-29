@@ -31,7 +31,8 @@ export function t(key, ...blanks) {
 // ---- Days ----
 
 const styles = new Map()
-const show = (d, how) => { const k = JSON.stringify(how); if (!styles.has(k)) styles.set(k, new Intl.DateTimeFormat(locale, { calendar: 'gregory', numberingSystem: 'latn', ...how })); return styles.get(k).format(d) }
+// With the time zone in the key, because on a journey the days have to follow.
+const show = (d, how) => { const k = new Date().getTimezoneOffset() + JSON.stringify(how); if (!styles.has(k)) styles.set(k, new Intl.DateTimeFormat(locale, { calendar: 'gregory', numberingSystem: 'latn', ...how })); return styles.get(k).format(d) }
 const pad = (n, l = 2) => String(n).padStart(l, '0')
 
 export const moment = d => new Date(Math.floor(d.getTime() / 1000) * 1000).toISOString().replace('.000Z', 'Z')
@@ -226,6 +227,9 @@ export class Library {
     return b.entries.filter(e => { const mine = this.get(e.id); return mine ? !alike(Library.merged(mine, e), mine) : !joined.has(e.id) })
   }
 
+  /** Decisions about two notes that were not made here yet. */
+  newPairs(b) { return b.pairs.filter(p => !this.book.pairs.some(x => same2(x, p.a, p.b))) }
+
   /** Two versions of one idea: the state of the one with the latest answer or event, and every answer, reason, saying and event of both. */
   static merged(mine, other) {
     const last = e => Math.max(...[e.made, ...e.looks.map(l => l.on), ...e.events.map(v => v.on), ...(e.sayings ?? []).map(s => s.on)].map(s => +D(s))) / 1000
@@ -250,7 +254,7 @@ export class Library {
 
   /** Adds what is missing. Nothing already here gets lost, and restoring twice adds nothing. */
   restore(b) {
-    const fresh = this.news(b)
+    const fresh = this.news(b), judged = this.newPairs(b)
     return this.update(me => {
       for (let e of fresh) {
         const i = me.entries.findIndex(x => x.id === e.id)
@@ -258,7 +262,7 @@ export class Library {
         if (e.stage === 'working' && me.entries.filter(x => x.stage === 'working' && x.id !== e.id).length >= PLACES) e.stage = 'opened'
         if (i < 0) me.entries.push(e); else me.entries[i] = e
       }
-      me.pairs.push(...b.pairs.filter(p => !me.pairs.some(x => same2(x, p.a, p.b))))
+      me.pairs.push(...judged)
       me.joined ||= b.joined
     })
   }

@@ -32,31 +32,42 @@ const chevron = on => symbol('down', on ? 'turned' : '')
 
 let library, notes = [], pack = null, archive = [], index = new Map(), folded = [], candidates = [], problem = null, aside = null, done = null
 let meaning = false, loading = null, preparing = null, joined = null, before = null, joinedPair = null, standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, install = null
-const counted = new Set(), now = () => new Date(), iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const counted = new Set(), now = () => new Date(), iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || ('standalone' in navigator && navigator.maxTouchPoints > 1)
 
-const worker = new Worker('worker.js', { type: 'module' }), waiting = new Map()
-let asked = 0
-const ask = (job, with_) => new Promise((yes, no) => { const id = ++asked; waiting.set(id, [yes, no]); worker.postMessage({ id, job, with: with_ }) })
-worker.onmessage = ({ data: m }) => {
-  if (m.id) { const [yes, no] = waiting.get(m.id) ?? []; waiting.delete(m.id); m.error ? no?.(new Error(m.error)) : yes?.(m.ok) }
-  if (m.loading !== undefined) { loading = m.loading; for (const e of document.querySelectorAll('.loading')) e.style.setProperty('--part', loading) }
-  if (m.preparing !== undefined) { preparing = m.preparing; for (const e of document.querySelectorAll('.preparing')) e.style.setProperty('--part', preparing) }
+const waiting = new Map()
+let worker = null, asked = 0
+const ask = (job, with_) => new Promise((yes, no) => { worker ??= hire(); const id = ++asked; waiting.set(id, [yes, no]); worker.postMessage({ id, job, with: with_ }) })
+function hire() {
+  const w = new Worker('worker.js', { type: 'module' })
+  w.onmessage = ({ data: m }) => {
+    if (m.id) { const [yes, no] = waiting.get(m.id) ?? []; waiting.delete(m.id); m.error ? no?.(new Error(m.error)) : yes?.(m.ok) }
+    if (m.loading !== undefined) { loading = m.loading; for (const e of document.querySelectorAll('.loading')) e.style.setProperty('--part', loading) }
+    if (m.preparing !== undefined) { preparing = m.preparing; for (const e of document.querySelectorAll('.preparing')) e.style.setProperty('--part', preparing) }
+  }
+  // It could not be loaded. Nothing waits for it any longer, and the next question starts a new one.
+  w.onerror = () => { w.terminate(); worker = null; meaning = false; for (const [, no] of waiting.values()) no(new Error('no worker')); waiting.clear() }
+  return w
 }
 
 // ---- Saving ----
 
 const channel = 'BroadcastChannel' in self ? new BroadcastChannel('first-thought') : null
-let saving = Promise.resolve(), copied = null
+// `written`: the new idea whose words are still kept as the draft, until it is on the disk.
+let saving = Promise.resolve(), copied = null, written = null
 function save(book) {
+  const draft = written
   saving = saving.then(async () => {
+    let ok = false
     try {
-      await store.put('main', 'book', writeBook(book))
+      await store.put('main', 'book', writeBook(book)); ok = true
+      if (draft && draft === written) { written = null; localStorage.removeItem('draft') }
       channel?.postMessage('saved')
       if (problem) { problem = null; render() }
       // The last good state of an earlier day.
       const today = Day.plain(now())
       if (copied !== today) { copied = today; await store.put('main', 'copy', writeBook(book)); navigator.storage?.persist?.() }
     } catch { problem = t('Not saved. This device may be full.'); render() }
+    return ok
   })
 }
 async function openBook() {
@@ -72,8 +83,8 @@ async function openBook() {
   if (book.strange.length) aside = t('%lld ideas were saved by a newer version. They are kept, but cannot be shown.', book.strange.length)
   library = new Library(book, save, now)
 }
-// Another window has saved something.
-channel?.addEventListener('message', async () => { const raw = await store.get('main', 'book').catch(() => null); if (raw && !alike(raw, writeBook(library.book))) { library.book = readBook(raw); if (!typing()) render() } })
+// Another window has saved something, or has brought or removed notes.
+channel?.addEventListener('message', async ({ data }) => { if (data === 'notes') { await stored().catch(() => {}); prepare(); if (!typing()) render(); return } const raw = await store.get('main', 'book').catch(() => null); if (raw && !alike(raw, writeBook(library.book))) { library.book = readBook(raw); if (!typing()) render() } })
 const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')
 
 // ---- Notes and the search ----
@@ -82,11 +93,13 @@ function arrange() {
   const all = [...(pack?.ideas ?? []), ...notes.map(noteIdea)].map((x, i) => [x, i]).sort(([a, i], [b, j]) => a.date < b.date ? -1 : a.date > b.date ? 1 : i - j)
   archive = all.map(([x]) => x); index = new Map(archive.map(i => [i.id, i])); folded = archive.map(foldIdea)
 }
+/** What is on the disk, because another window may have brought or removed notes. */
+async function stored() { notes = await store.get('main', 'notes') ?? []; pack = await store.get('main', 'pack') ?? null; arrange() }
 let search = Promise.resolve(), first = null
 /** The word search is there at once. The search by meaning follows. */
 function prepare() {
   candidates = []
-  ask('words', { ideas: archive, pack: pack && { ids: pack.ideas.map(i => i.id), vectors: pack.vectors, other: pack.other, words: pack.words } })
+  ask('words', { ideas: archive, pack: pack && { ids: pack.ideas.map(i => i.id), vectors: pack.vectors, other: pack.other, words: pack.words } }).catch(() => {})
   return search = (async () => {
     try {
       loading ??= 0
@@ -101,6 +114,9 @@ function prepare() {
     if (!typing() && !opening() && (!top || (top.page === 'compare' && top.s.near?.coarse && !top.s.open))) { if (top) top.s.asked = null; render() }
   })()
 }
+
+/** Once more, when the last try has ended without the language model. */
+const again = () => search.then(() => { if (!meaning && loading === null && preparing === null) prepare() })
 
 const idea = id => { if (index.has(id)) return index.get(id); const u = entryId(id), e = u && library.get(u); return e?.text ? own(e, e.text, D(e.made)) : null }
 const own = (e, words, on) => ({ id: key(e), date: Day.plain(on), name: words, gist: '', title: words, text: words, model: e.question, voice: 'none', said: true, twins: [], kin: [] })
@@ -121,7 +137,7 @@ const holding = (family, except) => library.entries.find(e => e.id !== except &&
 
 /** What may be the same idea: the closest one said here, then the closest notes. */
 async function near(text, id, keep = 3) {
-  const mine = library.entries.filter(e => e.id !== id).flatMap(e => wordings(e).map(text => ({ id: e.note ?? key(e), text }))), coarse = !meaning
+  const mine = library.entries.filter(e => e.id !== id).flatMap(e => wordings(e).map(text => ({ id: e.note ?? key(e), text }))), coarse = !meaning || preparing !== null
   const found = await ask('near', { text, mine, keep: keep * 6 }), seen = new Set()
   const apart = ids => ids.map(k => { const i = !seen.has(k) && idea(k); if (!i) return null; for (const x of cluster([k], id)) seen.add(x); return i }).filter(Boolean)
   const ownIdeas = apart(found.own), written = apart(found.notes), top = written.length ? 1 : keep, sure = ownIdeas[0] && found.sure.includes(ownIdeas[0].id), close = ownIdeas.slice(0, top), first = written.slice(0, keep)
@@ -197,8 +213,10 @@ addEventListener('popstate', e => {
   render(forward ? 'push' : 'pop')
 })
 
+/** Safari on an iPhone or iPad keeps its own store, apart from the app on the Home Screen. So nothing begins there, but ideas already there stay in use. */
+const outside = () => iOS && !standalone && !library.entries.length && !library.book.strange.length
 /** The opening page is on the screen: only once, and only when a notes file brought its two halves. */
-const opening = () => !path.length && !library.book.joined && !!pack?.opening
+const opening = () => !path.length && !outside() && !library.book.joined && !!pack?.opening
 
 let shown = null
 function render(how = '') {
@@ -243,6 +261,8 @@ function pickDay(day, pick) {
   document.body.append(d); d.showModal()
 }
 const tell = text => asks(text, t('OK'), null, null, 'main')
+/** Only one sentence, when there is nothing to do here. */
+const bare = text => h('main.page', { tabindex: -1 }, h('div.scroll', {}, h('div.column', {}, headline('First Thought'), h('p.idea', {}, text))))
 
 // ---- Parts ----
 
@@ -370,6 +390,7 @@ function tornPair(a, b, { one, tap }) {
 
 const pages = {
   home() {
+    if (outside()) return bare(t('Tap Share, then Add to Home Screen.'))
     const l = library, two = pair(), cards = l.today, empty = !cards.length && !two, first = l.entries.length === 0 && !archive.length, coming = l.coming
     const water = sea(), type = () => open('type')
     const main = h('main.page.home', { tabindex: -1, on: { pointerdown: () => water.wake() } },
@@ -398,21 +419,21 @@ const pages = {
   },
 
   type(p, s) {
-    s.text ??= localStorage.getItem('draft') ?? ''
+    s.text ??= written ? '' : localStorage.getItem('draft') ?? ''
     const keep = button(t('Save idea'), 'main', () => {
       const text = s.text.trim(), e = newEntry(now(), { text })
       if (!text) return
-      library.put(e); first?.(); localStorage.removeItem('draft'); s.text = ''
+      written = e.id; library.put(e); first?.(); s.text = ''
       swap(!archive.length && library.entries.length === 1 ? 'idea' : 'compare', { id: e.id })
     }, { disabled: !s.text.trim() })
-    return sheet({ inside: [headline(t('Type an idea')), field({ name: t('Your idea'), hint: t('Write it the way you would say it.'), value: s.text, rows: 5, first: true, cls: '.idea', change: v => { s.text = v; localStorage.setItem('draft', v); keep.disabled = !v.trim() } })], buttons: keep })
+    return sheet({ inside: [headline(t('Type an idea')), field({ name: t('Your idea'), hint: t('Write it the way you would say it.'), value: s.text, rows: 5, first: true, cls: '.idea', change: v => { s.text = v; written = null; keep.disabled = !v.trim(); localStorage.setItem('draft', v) } })], buttons: keep })
   },
 
   compare(p, s) {
     const e = library.get(p.id)
     if (!e) return null
     if (!e.text || s.editing) return pages.words(p, s, e)
-    if (s.asked !== e.text) { s.asked = e.text; near(e.text, e.id).then(n => { if (s.asked === e.text) { s.near = n; if (path.at(-1) === p && !typing()) render() } }).catch(() => { s.near = { first: [], more: [] }; render() }) }
+    if (s.asked !== e.text) { s.asked = e.text; near(e.text, e.id).catch(() => ({ first: [], more: [], coarse: true })).then(n => { if (s.asked === e.text) { s.near = n; if (path.at(-1) === p && !typing()) render() } }) }
     const n = s.near, same = i => swap('idea', { id: confirm(e.id, i.id) }), hits = h('div.stack')
     const card = i => {
       const on = s.open === i.id
@@ -476,7 +497,7 @@ const pages = {
   pair(p, s) {
     s.pair ??= pair()
     if (!s.pair) return null
-    const [a, b] = s.pair, half = i => ({ id: i.id, date: i.date, yearOnly: i.yearOnly, name: i.name, more: i.quote ?? i.gist })
+    const [a, b] = s.pair, half = i => ({ id: i.id, date: i.date, yearOnly: i.yearOnly, name: i.name, more: i.gist || i.quote })
     const one = () => { library.judge(a.id, b.id, true); joinedPair = [a.id, b.id]; const e = holding(cluster([a.id, b.id])); setTimeout(() => { if (path.at(-1) === p) e ? swap('idea', { id: e.id }) : swap('idea', { note: b.id }) }, 550) }
     const { box, join } = tornPair(half(a), half(b), { one, tap: i => open('note', { id: i.id }) })
     const two = () => {
@@ -635,7 +656,7 @@ function checkDay(e, s) {
   const long = e.work.stop.length > 70
   const end = (word, change) => home(() => act(e.id, word, () => { library.keepLearned(e.id); change() }))
   return sheet({
-    more: ideaMenu(e), inside: [saidAgain(e), entrySlip(e), notTheSame(e), h('div.box', {}, planRow(t('You wanted to test'), e.work.first), long && planRow(t('You wanted to stop if'), e.work.stop)), h('label.asked', {}, t('What did you learn?'), field({ name: t('What did you learn?'), hint: t('Optional'), value: e.draft?.learned ?? '', change: v => library.change(e.id, x => { x.draft = { first: '', stop: '', ...x.draft, learned: v } }) }))],
+    more: ideaMenu(e), inside: [saidAgain(e), entrySlip(e), notTheSame(e), h('div.box', {}, planRow(t('You wanted to test'), e.work.first), long && planRow(t('You wanted to stop if'), e.work.stop)), h('label.asked.learned', {}, t('What did you learn?'), field({ name: t('What did you learn?'), hint: t('Optional'), value: e.draft?.learned ?? '', change: v => library.change(e.id, x => { x.draft = { first: '', stop: '', ...x.draft, learned: v } }) }))],
     buttons: s.going ? [headline(t('Check again in')), weeks(null, d => home(() => { library.keepLearned(e.id); library.keepGoing(e.id, d) })), link(t('Cancel'), () => { s.going = false; render() })]
       : [h('div', {}, !long && h('small', {}, t('You wanted to stop if')), !long && h('p.idea', {}, e.work.stop), headline(t('Did this happen?'))), h('div.two', {}, button(t('Yes, stop'), 'no', () => end(t('Stopped'), () => library.stop(e.id))), button(t('No, keep going'), 'yes', () => { s.going = true; render() })), link(t('Finished'), () => end(t('Finished'), () => library.finish(e.id)))],
   })
@@ -663,7 +684,7 @@ async function readFiles(files) {
   for (const f of files) if (/\.json$/i.test(f.name)) {
     const raw = JSON.parse(await f.text())
     if (raw.kind === 'first-thought-notes') return { pack: await readPack(raw) }
-    if (raw.book) { const b = readBackup(raw), have = new Set(notes.map(n => n.id)); return { notes: b.notes.filter(n => !have.has(n.id)) } }
+    if (raw.book) return { notes: readBackup(raw).notes.filter(n => !index.has(n.id)) }
   }
   const texts = []
   for (const f of files) if (!/\.json$/i.test(f.name) && f.size < 400_000) texts.push({ name: f.name, text: await wordsOf(f), changed: f.lastModified })
@@ -675,16 +696,36 @@ async function readPack(raw) {
   if (ideas.length !== raw.ideas.length || p.vectors.length !== ideas.length * 3 * 384) throw new Error('not complete')
   return p
 }
+/** The notes you have answered or joined with an idea. */
+const used = () => new Set([...library.entries.flatMap(notesOf), ...library.book.pairs.filter(p => p.same).flatMap(p => [p.a, p.b])])
+/** Some notes of a notes file, each with its own rows. */
+function part(p, keeps) {
+  const keep = p.ideas.flatMap((i, n) => keeps(i) ? [n] : []), cut = (a, w) => { const o = new Float32Array(keep.length * w); keep.forEach((n, i) => o.set(a.subarray(n * w, (n + 1) * w), i * w)); return o }
+  return { ideas: keep.map(n => p.ideas[n]), vectors: cut(p.vectors, 3 * 384), other: p.other && cut(p.other, 384), words: p.words, opening: keep.length === p.ideas.length ? p.opening : null }
+}
+/** A new notes file takes the place of the old one. The old notes you have used stay, behind the new ones. */
+function renew(old, p) {
+  const have = new Set(p.ideas.map(i => i.id)), mine = used(), o = part(old, i => mine.has(i.id) && !have.has(i.id)), n = p.ideas.length
+  const both = (a, b, w) => { const all = new Float32Array((n + o.ideas.length) * w); if (a) all.set(a); if (b) all.set(b, n * w); return all }
+  return { ...p, ideas: [...p.ideas, ...o.ideas], vectors: both(p.vectors, o.vectors, 3 * 384), other: p.other || o.other ? both(p.other, o.other, 384) : null, words: { ...p.words, ...Object.fromEntries(o.ideas.map(i => [i.id, o.words[i.id]])) } }
+}
 async function add(found) {
-  if (found.pack) { await store.put('main', 'pack', found.pack); pack = found.pack } else { const all = [...notes, ...found.notes]; await store.put('main', 'notes', all); notes = all; preparing = 0 }
+  await stored()
+  if (found.pack) {
+    // A note that is in the notes file as well counts once.
+    const p = pack ? renew(pack, found.pack) : found.pack, there = new Set(p.ideas.map(i => i.id)), left = notes.filter(n => !there.has(n.id))
+    await store.putAll('main', [['pack', p], ['notes', left]]); pack = p; notes = left
+  } else { const all = [...notes, ...found.notes.filter(n => !index.has(n.id))]; await store.put('main', 'notes', all); notes = all; preparing = 0 }
+  channel?.postMessage('notes')
   arrange(); prepare()
 }
-/** Removes the notes, except the ones you have answered or joined with an idea. */
+/** Removes the notes, except the ones you have used and the ones another window has brought since. */
 async function forget() {
-  const used = new Set([...library.entries.flatMap(notesOf), ...library.book.pairs.filter(p => p.same).flatMap(p => [p.a, p.b])]), keep = pack?.ideas.map((i, n) => used.has(i.id) ? n : -1).filter(n => n >= 0) ?? [], cut = (a, w) => { const o = new Float32Array(keep.length * w); keep.forEach((n, i) => o.set(a.subarray(n * w, (n + 1) * w), i * w)); return o }
-  notes = notes.filter(n => used.has(n.id))
-  pack = keep.length ? { ideas: keep.map(n => pack.ideas[n]), vectors: cut(pack.vectors, 3 * 384), other: pack.other && cut(pack.other, 384), words: pack.words, opening: null } : null
-  await store.put('main', 'notes', notes); await (pack ? store.put('main', 'pack', pack) : store.drop('main', 'pack'))
+  const mine = used(), here = index, keeps = i => mine.has(i.id) || !here.has(i.id)
+  await stored()
+  notes = notes.filter(keeps)
+  if (pack) { pack = part(pack, keeps); if (!pack.ideas.length) pack = null }
+  await store.put('main', 'notes', notes); await (pack ? store.put('main', 'pack', pack) : store.drop('main', 'pack')); channel?.postMessage('notes')
   arrange(); prepare()
 }
 
@@ -692,9 +733,10 @@ const base64 = data => { const b = new Uint8Array(data); let s = ''; for (let i 
 /** The same file as the iPhone app writes, so ideas can move in both directions. */
 async function backup() {
   try {
-    const recordings = {}
+    // The used notes of a notes file go along as ordinary notes, the way their page shows them.
+    const recordings = {}, mine = used(), taken = (pack?.ideas ?? []).filter(i => mine.has(i.id)).map(i => ({ id: i.id, on: i.date, text: whole(i) || (i.gist ? i.name + '\n' + i.gist : i.name) }))
     for (const [k, v] of await store.all('recordings')) recordings[k] = base64(v)
-    const name = `First Thought ${Day.plain(now())}.json`, file = new File([JSON.stringify({ made: moment(now()), book: writeBook(library.book), notes, recordings })], name, { type: 'application/json' })
+    const name = `First Thought ${Day.plain(now())}.json`, file = new File([JSON.stringify({ made: moment(now()), book: writeBook(library.book), notes: [...notes, ...taken], recordings })], name, { type: 'application/json' })
     if (iOS && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch (e) { if (e.name === 'AbortError') return; throw e } }
     else { const u = URL.createObjectURL(file); h('a', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60_000) }
     library.update(b => { b.saved = moment(now()) }); render()
@@ -705,13 +747,14 @@ async function restore() {
   if (!f) return
   let b
   try { b = readBackup(JSON.parse(await f.text())) } catch { return tell(t('This file is not a First Thought backup.')) }
-  const have = new Set(notes.map(n => n.id)), fresh = b.notes.filter(n => !have.has(n.id)), n = library.news(b.book).length + fresh.length
+  const fresh = b.notes.filter(n => !index.has(n.id)), n = library.news(b.book).length + library.newPairs(b.book).length + fresh.length
   if (!n) return tell(t('Everything in this backup is already here.'))
   asks(t('This backup from %@ adds or updates %lld ideas and notes.', Day.long(D(b.made)), n), t('Add'), async () => {
     try {
       const here = new Set(await store.keys('recordings')), sounds = Object.entries(b.recordings).filter(([k]) => /^[\w-]+\.m4a$/.test(k) && !here.has(k)).map(([k, v]) => [k, bytes(v).buffer])
       if (sounds.length) await store.putAll('recordings', sounds)
-      library.restore(b.book); await saving
+      const was = library.book; library.restore(b.book)
+      if (!await saving) { library.book = was; render(); throw new Error('not saved') }
       if (fresh.length) await add({ notes: fresh })
       render(); tell(t('Backup restored.'))
     } catch { tell(t('The backup could not be restored.')) }
@@ -732,23 +775,29 @@ function measure() {
 }
 measure(); addEventListener('resize', measure); addEventListener('focusout', () => setTimeout(measure, 400))
 /** The page ends where the keyboard begins. */
-const fit = () => document.documentElement.style.setProperty('--tall', (visualViewport ? visualViewport.height * visualViewport.scale : innerHeight) + 'px')
+const touch = matchMedia('(pointer: coarse)')
+const fit = () => { const tall = visualViewport ? visualViewport.height * visualViewport.scale : innerHeight, e = document.documentElement; e.style.setProperty('--tall', tall + 'px'); if (e.classList.toggle('keys', touch.matches && tall < screen.height * 0.62)) document.activeElement?.closest('.why, .learned')?.scrollIntoView({ block: 'nearest' }) }
 visualViewport?.addEventListener('resize', fit); visualViewport?.addEventListener('scroll', () => scrollTo(0, 0)); fit()
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e })
-addEventListener('keydown', e => { if (e.key === 'Escape' && path.length && !document.querySelector('dialog')) back(); if (e.key === 'n' && !path.length && !opening() && !document.querySelector('dialog') && !typing() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open('type') } })
+// Above a keyboard a button must not move away under the finger, so the field keeps the cursor until the tap is done.
+addEventListener('mousedown', e => { if (document.documentElement.classList.contains('keys') && e.target.closest?.('button')) e.preventDefault() })
+addEventListener('keydown', e => { if (e.key === 'Escape' && path.length && !document.querySelector('dialog')) back(); if (e.key === 'n' && !path.length && !outside() && !opening() && !document.querySelector('dialog') && !typing() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open('type') } })
 let day = Day.plain(now())
-document.addEventListener('visibilitychange', () => { if (document.hidden) return leave0(); if (day !== Day.plain(now()) && !typing()) { day = Day.plain(now()); render() } })
+/** A page left open over midnight shows the new day. */
+const newDay = () => { if (library && !document.hidden && day !== Day.plain(now()) && !typing() && !opening()) { day = Day.plain(now()); render() } }
+document.addEventListener('visibilitychange', () => document.hidden ? leave0() : newDay()); setInterval(newDay, 60_000)
 /** Words being typed are kept when the page goes to the background. */
 // The words are on the disk when the app goes away, and the field stays open.
 function leave0() { path.at(-1)?.s.put?.() }
 
 const tongue = pickLanguage(navigator.languages ?? [navigator.language])
-speak({ [tongue]: await (await fetch(`texts-${tongue}.json`)).json() }, [tongue])
-document.documentElement.lang = lang === 'pt-BR' ? 'pt-BR' : lang
-history.replaceState({ depth: 0 }, '')
+let spoken = false
 try {
+  speak({ [tongue]: await (await fetch(`texts-${tongue}.json`)).json() }, [tongue]); spoken = true
+  document.documentElement.lang = lang === 'pt-BR' ? 'pt-BR' : lang
+  history.replaceState({ depth: 0 }, '')
   await openBook()
-  notes = await store.get('main', 'notes') ?? []; pack = await store.get('main', 'pack') ?? null
-  arrange(); render(); prepare()
-} catch (e) { console.warn(e); root.replaceChildren(h('main.page', {}, h('div.scroll', {}, h('div.column', {}, headline('First Thought'), h('p.idea', {}, t('Open First Thought in a normal window, not a private one.')))))) }
+  await stored(); render(); prepare()
+  addEventListener('online', again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again() })
+} catch (e) { console.warn(e); root.replaceChildren(bare(spoken ? t('Open First Thought in a normal window, not a private one.') : t('%@ could not be loaded.', 'First Thought'))) }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})

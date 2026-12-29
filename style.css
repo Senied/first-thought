@@ -144,6 +144,8 @@ dialog { width: min(420px, calc(100vw - 40px)); background: var(--paper); color:
   .page:has(> footer) .low .column, .low .column { min-height: 0; justify-content: flex-start } .tear > .table { flex: 0 1 480px } .page > footer { margin-top: 0 }
 }
 /* The top bar ends where the page ends, and the mouse shows what can be pressed. */
+/* On a phone the keyboard needs the room of the buttons, so the line you type and the button of the reason stay in sight. */
+@media (max-width: 699px) { .keys .page:has(.why textarea:focus, .learned textarea:focus) > footer { display: none } }
 @media (min-width: 700px) { .bar { width: 100%; max-width: 620px; margin: 0 auto } }
 @media (hover: hover) { .press:hover, .card:hover .slip, .card.pair:hover, .sun:hover { transition: none } .press:not(:disabled):hover, .card:hover .slip, .card.pair:hover, .sun:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink) } .press.main:not(:disabled):hover { box-shadow: 5px 5px 0 -1px var(--rule), 5px 5px 0 1px var(--ink) } .press:not(:disabled):active, .card:active .slip, .card.pair:active, .sun:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink) } .candidate.on .card .slip { transform: none !important; box-shadow: none !important } .row:hover b, .plain:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px } }
 @media (max-height: 560px) { .shore { --shore: 150px } .sun { font-size: 0.9412rem } }

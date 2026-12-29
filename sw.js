@@ -1,8 +1,9 @@
 // Keeps the app on this device, so it opens at once and without internet. FILES and the version are written by tools/make_web.py.
-const VERSION = 'fa9f620a70d3', FILES = ["./", "LICENSES.txt", "app.js", "art.js", "average.bin", "core.js", "icon-180.png", "icon-192.png", "icon-512.png", "kernel.wasm", "manifest.webmanifest", "privacy.html", "search.js", "store.js", "style.css", "texts-de.json", "texts-en.json", "texts-es.json", "texts-fr.json", "texts-it.json", "texts-pt-BR.json", "worker.js"], APP = 'app-' + VERSION, MODEL = 'model-e5-small-46'
+const VERSION = 'cdb702ae0a8b', FILES = ["./", "LICENSES.txt", "app.js", "art.js", "average.bin", "core.js", "icon-180.png", "icon-192.png", "icon-512.png", "kernel.wasm", "manifest.webmanifest", "privacy.html", "search.js", "store.js", "style.css", "texts-de.json", "texts-en.json", "texts-es.json", "texts-fr.json", "texts-it.json", "texts-pt-BR.json", "worker.js"], APP = 'app-' + VERSION, MODEL = 'model-e5-small-46'
 
 self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(APP); await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))); await self.skipWaiting() })()))
-self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== APP && k !== MODEL) await caches.delete(k); await self.clients.claim() })()))
+// Other apps on the same address keep their files.
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (/^(app|model)-/.test(k) && k !== APP && k !== MODEL) await caches.delete(k); await self.clients.claim() })()))
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url)
