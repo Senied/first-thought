@@ -214,7 +214,7 @@ function render(how = '') {
 /** Lines at the top and the bottom show that there is more to read. */
 function watch(s, view) {
   const look = () => { view.classList.toggle('above', s.scrollTop > 4); view.classList.toggle('below', s.scrollHeight - s.scrollTop - s.clientHeight > 6) }
-  s.addEventListener('scroll', look, { passive: true }); requestAnimationFrame(look)
+  s.addEventListener('scroll', look, { passive: true }); new ResizeObserver(look).observe(s)
 }
 
 /** A page: back on top, the middle scrolls, the main buttons are always in reach of the thumb. */
@@ -602,11 +602,12 @@ function secondLook(e, s) {
 }
 
 function opened(e, s) {
+  const days = e.looks.length > 1 ? Day.between(D(e.looks.at(-2).on), D(e.looks.at(-1).on)) : 0
   const two = e.looks.slice(-2), hidden = s.closed && two.length === 2, no = e.looks.length && !isYes(e.looks.at(-1).answer)
   const page = sheet({
     // Sharing now would give the covered answer away.
     more: !hidden && ideaMenu(e),
-    inside: [saidAgain(e), h('div', {}, headline(hidden ? t('Open your first answer.') : { yesTwice: t('You said yes both times.'), noTwice: t('You said no both times.'), changed: t('You changed your mind.') }[Library.verdict(e)] ?? t('Work on it, or let it rest?')), e.looks.length > 1 && quiet(t('%@ apart', t('%lld days', Math.max(0, Day.between(D(e.looks.at(-2).on), D(e.looks.at(-1).on))))))),
+    inside: [saidAgain(e), h('div', {}, headline(hidden ? t('Open your first answer.') : { yesTwice: t('You said yes both times.'), noTwice: t('You said no both times.'), changed: t('You changed your mind.') }[Library.verdict(e)] ?? t('Work on it, or let it rest?')), e.looks.length > 1 && days > 0 && quiet(t('%@ apart', t('%lld days', days)))),
       entrySlip(e, { dated: !!since(e) }), notTheSame(e),
       h('div.looks', {}, two.map((l, i) => {
         // The covered answer is not on the page at all until the flap moves.
