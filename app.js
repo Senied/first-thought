@@ -94,7 +94,8 @@ function prepare() {
       candidates = await ask('pairs')
     } catch (e) { meaning = false; loading = null; preparing = null; console.warn(e.message) }
     const top = path.at(-1)
-    if (!typing() && (!top || (top.page === 'compare' && top.s.near?.coarse && !top.s.open))) { if (top) top.s.asked = null; render() }
+    // The opening page stays as it is, also when its two halves have just been pushed together.
+    if (!typing() && !opening() && (!top || (top.page === 'compare' && top.s.near?.coarse && !top.s.open))) { if (top) top.s.asked = null; render() }
   })()
 }
 
@@ -189,11 +190,14 @@ addEventListener('popstate', e => {
   render(forward ? 'push' : 'pop')
 })
 
+/** The opening page is on the screen: only once, and only when a notes file brought its two halves. */
+const opening = () => !path.length && !library.book.joined && !!pack?.opening
+
 let shown = null
 function render(how = '') {
   if (!library) return
   const top = path.at(-1), old = root.querySelector('.scroll'), at = shown === (top ?? null) && !how ? old?.scrollTop : 0
-  const view = (top ? pages[top.page] ?? pages.home : library.book.joined || !pack?.opening ? pages.home : pages.opening)(top ?? { s: {} }, top?.s ?? {})
+  const view = (top ? pages[top.page] ?? pages.home : opening() ? pages.opening : pages.home)(top ?? { s: {} }, top?.s ?? {})
   if (!view) return back()
   shown = top ?? null
   if (how) view.classList.add(how)
@@ -703,7 +707,7 @@ async function restore() {
 const fit = () => document.documentElement.style.setProperty('--tall', (visualViewport?.height ?? innerHeight) + 'px')
 visualViewport?.addEventListener('resize', fit); visualViewport?.addEventListener('scroll', () => scrollTo(0, 0)); fit()
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e })
-addEventListener('keydown', e => { if (e.key === 'Escape' && path.length && !document.querySelector('dialog')) back(); if (e.key === 'n' && !path.length && !typing() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open('type') } })
+addEventListener('keydown', e => { if (e.key === 'Escape' && path.length && !document.querySelector('dialog')) back(); if (e.key === 'n' && !path.length && !opening() && !document.querySelector('dialog') && !typing() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open('type') } })
 let day = Day.plain(now())
 document.addEventListener('visibilitychange', () => { if (document.hidden) return leave0(); if (day !== Day.plain(now()) && !typing()) { day = Day.plain(now()); render() } })
 /** Words being typed are kept when the page goes to the background. */
